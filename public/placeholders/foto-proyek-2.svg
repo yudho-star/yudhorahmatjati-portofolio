@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" fill="none">
+  <rect width="960" height="600" fill="#F4F4F5" />
+  <rect x="24" y="24" width="912" height="552" rx="16" stroke="#E4E4E7" stroke-width="2" stroke-dasharray="6 6" />
+  <rect x="370" y="185" width="220" height="140" rx="10" stroke="#71717A" stroke-width="2" />
+  <circle cx="424" cy="232" r="14" stroke="#71717A" stroke-width="2" />
+  <path d="M386 306L448 250L496 292L530 264L574 306" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="440" y1="362" x2="520" y2="362" stroke="#E11D48" stroke-width="2" />
+  <text x="480" y="402" text-anchor="middle" fill="#09090B" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="600">Foto Proyek 2</text>
+  <text x="480" y="432" text-anchor="middle" fill="#71717A" font-family="Inter, system-ui, sans-serif" font-size="15">Penyambungan kabel fiber optik · Rasio 16:10</text>
+</svg>

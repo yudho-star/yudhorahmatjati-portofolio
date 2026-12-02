@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#FAFAFA" />
+  <rect x="40" y="40" width="1120" height="550" rx="24" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2" />
+  <rect x="96" y="108" width="40" height="3" fill="#E11D48" />
+  <text x="152" y="115" fill="#71717A" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="2">PORTOFOLIO DIGITAL TJKT</text>
+  <text x="96" y="255" fill="#09090B" font-family="Georgia, serif" font-size="88" font-weight="500">Yudho <tspan fill="#E11D48" font-style="italic">Rahmat</tspan> Jati</text>
+  <text x="96" y="328" fill="#52525B" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="28" font-weight="500">Future Computer Engineering Student · Networking Enthusiast</text>
+  <line x1="96" y1="416" x2="1104" y2="416" stroke="#E4E4E7" stroke-width="2" />
+  <text x="96" y="478" fill="#71717A" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="600">SEKOLAH</text>
+  <text x="96" y="512" fill="#09090B" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="24" font-weight="600">SMK Negeri 2 Kudus</text>
+  <text x="480" y="478" fill="#71717A" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="600">KOMPETENSI UTAMA</text>
+  <text x="480" y="512" fill="#09090B" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="24" font-weight="600">Fiber Optic &amp; Network Setup</text>
+  <text x="900" y="478" fill="#71717A" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="600">DOMISILI</text>
+  <text x="900" y="512" fill="#09090B" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="24" font-weight="600">Kudus, Jawa Tengah</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" fill="none">
+  <rect width="960" height="680" fill="#FAFAFA" />
+  <rect x="28" y="28" width="904" height="624" rx="18" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2" />
+  <rect x="44" y="44" width="872" height="592" rx="12" stroke="#E4E4E7" stroke-width="1.5" stroke-dasharray="6 6" />
+  <circle cx="480" cy="240" r="46" stroke="#E11D48" stroke-width="2" fill="#FFF1F2" />
+  <path d="M464 236L475 247L498 224" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="420" y1="322" x2="540" y2="322" stroke="#E11D48" stroke-width="2" />
+  <text x="480" y="370" text-anchor="middle" fill="#09090B" font-family="Georgia, serif" font-size="28" font-weight="500">Sertifikat Paskibraka Kabupaten Kudus</text>
+  <text x="480" y="408" text-anchor="middle" fill="#52525B" font-family="Inter, system-ui, sans-serif" font-size="16">Tahun 2025 · Yudho Rahmat Jati</text>
+  <text x="480" y="468" text-anchor="middle" fill="#71717A" font-family="Inter, system-ui, sans-serif" font-size="14">Slot foto sertifikat asli — siap diganti kapan saja</text>
+</svg>

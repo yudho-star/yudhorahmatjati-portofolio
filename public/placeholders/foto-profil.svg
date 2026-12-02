@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <rect width="600" height="800" fill="#F4F4F5" />
+  <rect x="24" y="24" width="552" height="752" rx="16" stroke="#E4E4E7" stroke-width="2" stroke-dasharray="6 6" />
+  <circle cx="300" cy="310" r="64" stroke="#71717A" stroke-width="2" />
+  <path d="M196 490C196 432.562 242.562 386 300 386C357.438 386 404 432.562 404 490" stroke="#71717A" stroke-width="2" stroke-linecap="round" />
+  <line x1="252" y1="548" x2="348" y2="548" stroke="#E11D48" stroke-width="2" />
+  <text x="300" y="592" text-anchor="middle" fill="#09090B" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="600">Foto Profil</text>
+  <text x="300" y="624" text-anchor="middle" fill="#71717A" font-family="Inter, system-ui, sans-serif" font-size="14">Rasio 3:4 · Yudho Rahmat Jati</text>
+</svg>
