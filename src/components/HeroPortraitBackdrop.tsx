@@ -5,12 +5,14 @@ interface HeroPortraitBackdropProps {
   ready?: boolean;
   pulseKey?: number;
   paused?: boolean;
+  fastTransition?: boolean;
 }
 
 export function HeroPortraitBackdrop({
   ready = true,
   pulseKey = 0,
   paused = false,
+  fastTransition = false,
 }: HeroPortraitBackdropProps) {
   const prefersReducedMotion = useMotionPreference();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -18,6 +20,19 @@ export function HeroPortraitBackdrop({
     typeof document === 'undefined' ? true : !document.hidden
   );
   const [isInViewport, setIsInViewport] = useState(true);
+  const [entranceSettled, setEntranceSettled] = useState(ready);
+
+  useEffect(() => {
+    if (!ready) {
+      setEntranceSettled(false);
+      return;
+    }
+    const duration = prefersReducedMotion ? 400 : fastTransition ? 340 : 820;
+    const timer = window.setTimeout(() => {
+      setEntranceSettled(true);
+    }, duration);
+    return () => window.clearTimeout(timer);
+  }, [ready, prefersReducedMotion, fastTransition]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -57,17 +72,29 @@ export function HeroPortraitBackdrop({
 
   const isAnimating = ready && !paused && isTabVisible && isInViewport;
   const isPaused = !isAnimating;
+  const revealDurationMs = prefersReducedMotion ? 400 : fastTransition ? 320 : 800;
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      className={`pointer-events-none select-none hero-layer-contain absolute left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 w-[134%] sm:w-[144%] aspect-square max-w-none z-0 transition-opacity duration-700 ease-out ${
-        ready || prefersReducedMotion ? 'opacity-100' : 'opacity-0'
-      } ${isPaused ? 'hero-backdrop-paused' : 'hero-backdrop-active'}`}
+      className={`pointer-events-none select-none hero-layer-contain absolute left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 w-[134%] sm:w-[144%] aspect-square max-w-none z-0 ${
+        isPaused ? 'hero-backdrop-paused' : 'hero-backdrop-active'
+      }`}
     >
-      {/* 1. Static Radial-Masked Fine Dot Grid (1px radius, 16px spacing) */}
-      <div className="hero-dot-grid absolute inset-[6%] rounded-full" />
+      <div
+        style={{
+          opacity: ready ? 1 : 0,
+          transform: ready || prefersReducedMotion ? 'scale(1)' : 'scale(0.95)',
+          transitionProperty: 'opacity, transform',
+          transitionDuration: `${revealDurationMs}ms`,
+          transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: ready && !entranceSettled ? 'transform, opacity' : 'auto',
+        }}
+        className="relative w-full h-full"
+      >
+        {/* 1. Static Radial-Masked Fine Dot Grid (1px radius, 16px spacing) */}
+        <div className="hero-dot-grid absolute inset-[6%] rounded-full" />
 
       {/* 2. Breathing Accent Glow (Scale 0.95->1.05, Opacity 0.6->1, 6s ease-in-out) */}
       <div className="hero-glow-breathe absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(225,29,72,0.16)_0%,rgba(244,63,94,0.06)_42%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(251,113,133,0.13)_0%,rgba(225,29,72,0.06)_42%,transparent_70%)]" />
@@ -175,6 +202,7 @@ export function HeroPortraitBackdrop({
           )}
         </g>
       </svg>
+      </div>
     </div>
   );
 }

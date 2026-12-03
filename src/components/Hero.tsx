@@ -2,8 +2,8 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type CSSProperties,
   type MouseEvent,
   type RefObject,
 } from 'react';
@@ -27,14 +27,16 @@ import { HeroPortraitBackdrop } from './HeroPortraitBackdrop';
 interface HeroProps {
   content: PortfolioContent['hero'];
   ready?: boolean;
-  hidePhotoDuringIntro?: boolean;
+  photoVisible?: boolean;
+  backdropVisible?: boolean;
+  heroTextVisible?: boolean;
+  fastTransition?: boolean;
   heroPhotoRef?: RefObject<HTMLDivElement | null>;
   onViewProjects: () => void;
   onScrollDown?: () => void;
 }
 
 const INFO_ICONS = [GraduationCap, Building2, MapPin, Target] as const;
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 function TypedRoles({
   roles,
@@ -116,7 +118,7 @@ function TypedRoles({
         <span>{displayedText}</span>
         <span
           className={`inline-block w-[2px] h-[1.05em] bg-[#E11D48] dark:bg-[#FB7185] ml-1 align-middle ${
-            reducedMotion ? '' : 'animate-pulse'
+            ready ? 'animate-pulse' : ''
           }`}
         />
       </p>
@@ -127,7 +129,10 @@ function TypedRoles({
 export function Hero({
   content,
   ready = true,
-  hidePhotoDuringIntro = false,
+  photoVisible = true,
+  backdropVisible = true,
+  heroTextVisible = true,
+  fastTransition = false,
   heroPhotoRef,
   onViewProjects,
   onScrollDown,
@@ -136,27 +141,11 @@ export function Hero({
   const [isTabVisible, setIsTabVisible] = useState(() =>
     typeof document === 'undefined' ? true : !document.hidden
   );
-  const [heroFallbackReady, setHeroFallbackReady] = useState(false);
   const [portraitPulseKey, setPortraitPulseKey] = useState(0);
-  const hadIntroRef = useRef(hidePhotoDuringIntro);
 
   const handlePortraitTransitionStart = useCallback(() => {
     setPortraitPulseKey((prev) => prev + 1);
   }, []);
-
-  // Mandatory 1500ms fallback so Hero content never stays stuck hidden if loader/intro stalls
-  useEffect(() => {
-    if (ready) {
-      setHeroFallbackReady(true);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setHeroFallbackReady(true);
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [ready]);
-
-  const effectiveReady = ready || heroFallbackReady || prefersReducedMotion;
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -171,7 +160,7 @@ export function Hero({
     [content.roleLeft, content.roleRight]
   );
 
-  // Subtle pointer parallax for center portrait on fine-pointer desktops only
+  // Subtle pointer parallax for center portrait on fine-pointer desktops only (active after choreography finishes)
   const rawParallaxX = useMotionValue(0);
   const rawParallaxY = useMotionValue(0);
   const parallaxX = useSpring(rawParallaxX, { stiffness: 90, damping: 22, mass: 0.6 });
@@ -186,7 +175,7 @@ export function Hero({
   }, []);
 
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
-    if (prefersReducedMotion || !canHoverParallax) return;
+    if (prefersReducedMotion || !canHoverParallax || !ready) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const normX = (e.clientX - rect.left) / rect.width - 0.5;
@@ -212,6 +201,48 @@ export function Hero({
     }
   };
 
+  // GPU-only staggered reveal helper (1000ms mark: 80ms step normal / 30ms fast, 16px -> 0)
+  const getStaggerStyle = (index: number): CSSProperties => {
+    if (prefersReducedMotion) {
+      return {
+        opacity: heroTextVisible ? 1 : 0,
+        transform: 'none',
+        transitionProperty: 'opacity',
+        transitionDuration: '400ms',
+        transitionTimingFunction: 'ease-out',
+      };
+    }
+
+    const stepMs = fastTransition ? 30 : 80;
+    const durationMs = fastTransition ? 220 : 480;
+
+    return {
+      opacity: heroTextVisible ? 1 : 0,
+      transform: heroTextVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 16px, 0)',
+      transitionProperty: 'opacity, transform',
+      transitionDuration: `${durationMs}ms`,
+      transitionDelay: heroTextVisible ? `${index * stepMs}ms` : '0ms',
+      transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      willChange: heroTextVisible && !ready ? 'transform, opacity' : 'auto',
+    };
+  };
+
+  const watermarkStyle: CSSProperties = {
+    opacity: backdropVisible ? 1 : 0,
+    transform: backdropVisible || prefersReducedMotion ? 'scale(1)' : 'scale(0.95)',
+    transitionProperty: 'opacity, transform',
+    transitionDuration: `${prefersReducedMotion ? 400 : fastTransition ? 320 : 800}ms`,
+    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    willChange: backdropVisible && !ready ? 'transform, opacity' : 'auto',
+  };
+
+  const portraitFrameStyle: CSSProperties = {
+    opacity: photoVisible ? 1 : 0,
+    visibility: photoVisible ? 'visible' : 'hidden',
+    transitionProperty: prefersReducedMotion ? 'opacity' : 'none',
+    transitionDuration: prefersReducedMotion ? '400ms' : '0ms',
+  };
+
   return (
     <section
       id="beranda"
@@ -219,47 +250,40 @@ export function Hero({
       onMouseLeave={handleMouseLeave}
       className="relative overflow-hidden border-b border-[#E4E4E7]/60 dark:border-[#27272A]/80"
     >
-      <HeroNetworkBg paused={hidePhotoDuringIntro && !heroFallbackReady} />
+      <HeroNetworkBg paused={!ready} />
 
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 sm:pt-7 lg:pt-8 pb-5 sm:pb-6 lg:pb-7 min-h-hero-safe lg:max-h-[1040px] flex flex-col justify-between">
         {/* Balanced 3-Column Desktop Composition / Centered 1-Column Mobile-Tablet Stack */}
         <div className="my-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(310px,395px)_minmax(0,1fr)] gap-5 sm:gap-8 lg:gap-8 xl:gap-12 items-center py-2">
           {/* LEFT COLUMN (Desktop: Col 1 | Mobile/Tablet: Order 2 after photo) */}
           <div className="order-2 lg:order-1 text-center lg:text-left">
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, x: -16 }}
-              animate={
-                effectiveReady ? { opacity: 1, x: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, x: -16 }
-              }
-              transition={{ duration: prefersReducedMotion ? 0.3 : 0.55, delay: prefersReducedMotion ? 0 : 0.12, ease: EASE_OUT }}
-            >
-              <h1 className="[text-wrap:balance]">
-                <span className="block font-sans font-semibold text-lg sm:text-2xl lg:text-[26px] leading-snug tracking-[-0.01em] text-[#E11D48] dark:text-[#FB7185] mb-1.5">
-                  {content.greeting}
-                </span>
+            <h1 className="[text-wrap:balance]">
+              <span
+                style={getStaggerStyle(0)}
+                className="block font-sans font-semibold text-lg sm:text-2xl lg:text-[26px] leading-snug tracking-[-0.01em] text-[#E11D48] dark:text-[#FB7185] mb-1.5"
+              >
+                {content.greeting}
+              </span>
 
-                <span className="block font-serif font-bold text-[clamp(2.15rem,4vw,3.75rem)] leading-[0.98] tracking-[-0.03em] text-[#09090B] dark:text-[#FAFAFA]">
-                  <span>{content.namePrefix} </span>
-                  <span className="italic text-[#E11D48] dark:text-[#FB7185]">
-                    {content.nameAccent}
-                  </span>
-                  <span> {content.nameSuffix}</span>
+              <span
+                style={getStaggerStyle(1)}
+                className="block font-serif font-bold text-[clamp(2.15rem,4vw,3.75rem)] leading-[0.98] tracking-[-0.03em] text-[#09090B] dark:text-[#FAFAFA]"
+              >
+                <span>{content.namePrefix} </span>
+                <span className="italic text-[#E11D48] dark:text-[#FB7185]">
+                  {content.nameAccent}
                 </span>
-              </h1>
+                <span> {content.nameSuffix}</span>
+              </span>
+            </h1>
 
-              {/* Alternating Typewriter Role */}
-              <TypedRoles roles={roles} ready={effectiveReady} reducedMotion={prefersReducedMotion} />
-            </motion.div>
+            {/* Alternating Typewriter Role (container staggers in at step 2; typing resumes once ready=true) */}
+            <div style={getStaggerStyle(2)}>
+              <TypedRoles roles={roles} ready={ready} reducedMotion={prefersReducedMotion} />
+            </div>
 
             {/* Primary CTA on Desktop (Download CV) */}
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }}
-              animate={
-                effectiveReady ? { opacity: 1, y: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }
-              }
-              transition={{ duration: prefersReducedMotion ? 0.3 : 0.48, delay: prefersReducedMotion ? 0 : 0.3, ease: EASE_OUT }}
-              className="hidden lg:flex mt-6"
-            >
+            <div style={getStaggerStyle(4)} className="hidden lg:flex mt-6">
               <a
                 href={DOCUMENT_LINKS.heroCvPdf}
                 download="CV_Yudho_Rahmat_Jati.pdf"
@@ -271,19 +295,16 @@ export function Hero({
                 />
                 <span>{content.ctaPdf}</span>
               </a>
-            </motion.div>
+            </div>
           </div>
 
           {/* CENTER COLUMN (Desktop: Col 2 Centerpiece | Mobile/Tablet: Order 1 Top Center) */}
           <div className="order-1 lg:order-2 flex justify-center items-end">
-            <div
-              className={`relative w-[210px] min-[390px]:w-[235px] sm:w-[275px] lg:w-[345px] xl:w-[390px] flex flex-col items-center justify-end ${
-                hidePhotoDuringIntro && !heroFallbackReady ? 'opacity-0' : 'opacity-100'
-              }`}
-            >
+            <div className="relative w-[210px] min-[390px]:w-[235px] sm:w-[275px] lg:w-[345px] xl:w-[390px] flex flex-col items-center justify-end">
               {/* Watermark Depth Typography Behind Head */}
               <div
                 aria-hidden="true"
+                style={watermarkStyle}
                 className="pointer-events-none select-none absolute -top-1 sm:-top-3 inset-x-0 flex flex-col items-center justify-center leading-none"
               >
                 <span className="font-serif italic font-bold text-[clamp(4.75rem,9vw,7.5rem)] tracking-[-0.04em] text-[#E11D48]/[0.06] dark:text-[#FB7185]/[0.09]">
@@ -294,14 +315,15 @@ export function Hero({
                 </span>
               </div>
 
-              {/* Minimal Apple/Linear/Vercel Animated Backdrop Behind Cutout */}
+              {/* Minimal Apple/Linear/Vercel Animated Backdrop Behind Cutout (reveals at 700ms; orbits resume after ready) */}
               <HeroPortraitBackdrop
-                ready={effectiveReady}
+                ready={backdropVisible}
                 pulseKey={portraitPulseKey}
-                paused={(hidePhotoDuringIntro && !heroFallbackReady) || !isTabVisible}
+                paused={!ready || !isTabVisible}
+                fastTransition={fastTransition}
               />
 
-              {/* Entrance (1st in sequence) + Mouse Parallax + Pure CSS Compositor Float */}
+              {/* Mouse Parallax + Pure CSS Compositor Float (no outer scale wrapper so FLIP bounding rect stays 1:1) */}
               <motion.div
                 style={
                   prefersReducedMotion || !canHoverParallax
@@ -310,63 +332,38 @@ export function Hero({
                 }
                 className="relative z-10 w-full"
               >
-                <motion.div
-                  initial={
-                    prefersReducedMotion || hadIntroRef.current
-                      ? { opacity: 0.85, scale: 1 }
-                      : { opacity: 0.85, scale: 0.94 }
-                  }
-                  animate={
-                    effectiveReady || hadIntroRef.current
-                      ? { opacity: 1, scale: 1 }
-                      : { opacity: 0.85, scale: 0.94 }
-                  }
-                  transition={{
-                    duration: hadIntroRef.current ? 0.15 : 0.58,
-                    delay: 0,
-                    ease: EASE_OUT,
-                  }}
-                  className="relative w-full"
+                <div
+                  className={`relative w-full ${
+                    prefersReducedMotion
+                      ? ''
+                      : !ready || !isTabVisible
+                        ? 'hero-float-slow hero-float-paused'
+                        : 'hero-float-slow'
+                  }`}
                 >
-                  <div
-                    className={`relative w-full ${
-                      prefersReducedMotion
-                        ? ''
-                        : !effectiveReady || !isTabVisible
-                          ? 'hero-float-slow hero-float-paused'
-                          : 'hero-float-slow'
-                    }`}
-                  >
-                    <DualPortrait
-                      realSrc={MEDIA_CONFIG.profilePhoto}
-                      animeSrc={MEDIA_CONFIG.profilePhotoAnime}
-                      realAlt={content.profileAlt}
-                      animeAlt={content.profileAnimeAlt}
-                      slotLabel={content.profileSlotLabel}
-                      toggleAriaLabel={content.portraitToggleAriaLabel}
-                      ready={effectiveReady}
-                      enableAutoCycle
-                      interactive
-                      onTransitionStart={handlePortraitTransitionStart}
-                      frameRef={heroPhotoRef}
-                      frameClassName="w-full"
-                    />
-                  </div>
-                </motion.div>
+                  <DualPortrait
+                    realSrc={MEDIA_CONFIG.profilePhoto}
+                    animeSrc={MEDIA_CONFIG.profilePhotoAnime}
+                    realAlt={content.profileAlt}
+                    animeAlt={content.profileAnimeAlt}
+                    slotLabel={content.profileSlotLabel}
+                    toggleAriaLabel={content.portraitToggleAriaLabel}
+                    ready={ready}
+                    enableAutoCycle
+                    interactive={ready}
+                    onTransitionStart={handlePortraitTransitionStart}
+                    frameRef={heroPhotoRef}
+                    frameClassName="w-full"
+                    frameStyle={portraitFrameStyle}
+                  />
+                </div>
               </motion.div>
             </div>
           </div>
 
           {/* RIGHT COLUMN (Desktop: Col 3 | Mobile/Tablet: Order 3) */}
           <div className="order-3 lg:order-3 text-center lg:text-left">
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, x: 16 }}
-              animate={
-                effectiveReady ? { opacity: 1, x: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, x: 16 }
-              }
-              transition={{ duration: prefersReducedMotion ? 0.3 : 0.55, delay: prefersReducedMotion ? 0 : 0.2, ease: EASE_OUT }}
-              className="max-w-[38ch] mx-auto lg:mx-0"
-            >
+            <div style={getStaggerStyle(3)} className="max-w-[38ch] mx-auto lg:mx-0">
               <p className="text-[14.5px] sm:text-[15.5px] leading-[1.68] text-[#52525B] dark:text-[#D4D4D8]">
                 {content.welcomeParagraph}
               </p>
@@ -374,17 +371,10 @@ export function Hero({
               <p className="mt-3 text-[14.5px] font-serif italic leading-relaxed text-[#5B5B63] dark:text-[#A1A1AA]">
                 {content.motto}
               </p>
-            </motion.div>
+            </div>
 
             {/* Secondary CTA on Desktop (View Projects) */}
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }}
-              animate={
-                effectiveReady ? { opacity: 1, y: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }
-              }
-              transition={{ duration: prefersReducedMotion ? 0.3 : 0.48, delay: prefersReducedMotion ? 0 : 0.32, ease: EASE_OUT }}
-              className="hidden lg:flex mt-6"
-            >
+            <div style={getStaggerStyle(4)} className="hidden lg:flex mt-6">
               <button
                 type="button"
                 onClick={onViewProjects}
@@ -396,14 +386,12 @@ export function Hero({
                   aria-hidden="true"
                 />
               </button>
-            </motion.div>
+            </div>
           </div>
 
           {/* COMBINED CENTERED CTA BUTTONS ON MOBILE & TABLET (Order 4 after description) */}
-          <motion.div
-            initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }}
-            animate={effectiveReady ? { opacity: 1, y: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }}
-            transition={{ duration: prefersReducedMotion ? 0.3 : 0.48, delay: prefersReducedMotion ? 0 : 0.3, ease: EASE_OUT }}
+          <div
+            style={getStaggerStyle(4)}
             className="order-4 flex lg:hidden flex-wrap items-center justify-center gap-2.5 sm:gap-3"
           >
             <a
@@ -423,11 +411,11 @@ export function Hero({
               <span>{content.ctaProjects}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
-          </motion.div>
+          </div>
         </div>
 
         {/* Bottom Hero Region: Animated Scroll Indicator + Unified Spec Grid */}
-        <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
+        <div style={getStaggerStyle(5)} className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
           {/* Small Animated Scroll Indicator */}
           <div className="flex justify-center">
             <button
@@ -440,10 +428,12 @@ export function Hero({
               <motion.span
                 aria-hidden="true"
                 animate={
-                  prefersReducedMotion || !isTabVisible ? { y: 0 } : { y: [0, 3.5, 0] }
+                  prefersReducedMotion || !isTabVisible || !ready
+                    ? { y: 0 }
+                    : { y: [0, 3.5, 0] }
                 }
                 transition={
-                  prefersReducedMotion || !isTabVisible
+                  prefersReducedMotion || !isTabVisible || !ready
                     ? { duration: 0.2 }
                     : { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
                 }
@@ -455,14 +445,7 @@ export function Hero({
           </div>
 
           {/* Unified Editorial Spec Grid (Class, School, Location, Primary Goal) */}
-          <motion.div
-            initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }}
-            animate={
-              effectiveReady ? { opacity: 1, y: 0 } : prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 10 }
-            }
-            transition={{ duration: prefersReducedMotion ? 0.3 : 0.48, delay: prefersReducedMotion ? 0 : 0.34, ease: EASE_OUT }}
-            className="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF]/94 dark:bg-[#121216]/94 border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(9,9,11,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.32)]"
-          >
+          <div className="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF]/94 dark:bg-[#121216]/94 border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(9,9,11,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.32)]">
             {content.infoItems.map((item, idx) => {
               const Icon = INFO_ICONS[idx % INFO_ICONS.length];
               const isGoal = idx === content.infoItems.length - 1;
@@ -496,7 +479,7 @@ export function Hero({
                         aria-hidden="true"
                         className="relative flex h-2 w-2 shrink-0"
                       >
-                        {!prefersReducedMotion && isTabVisible && (
+                        {!prefersReducedMotion && isTabVisible && ready && (
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E11D48]/50 dark:bg-[#FB7185]/50" />
                         )}
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-[#E11D48] dark:bg-[#FB7185]" />
@@ -521,7 +504,7 @@ export function Hero({
                 </div>
               );
             })}
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

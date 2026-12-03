@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
 import type { Language } from '../data/content';
+import { MEDIA_CONFIG } from '../data/media';
 import { useMotionPreference } from '../hooks/useMotionPreference';
 
 interface LoadingScreenProps {
@@ -9,13 +10,67 @@ interface LoadingScreenProps {
   onSkip?: () => void;
 }
 
+function preloadAndDecodeImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    if (!src || typeof Image === 'undefined') {
+      resolve();
+      return;
+    }
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+
+    const finish = () => resolve();
+
+    const tryDecode = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish, finish);
+      } else {
+        finish();
+      }
+    };
+
+    if (img.complete) {
+      tryDecode();
+      return;
+    }
+
+    img.onload = tryDecode;
+    img.onerror = finish;
+  });
+}
+
 export function LoadingScreen({ lang = 'id', onComplete, onSkip }: LoadingScreenProps) {
   const prefersReducedMotion = useMotionPreference();
 
   useEffect(() => {
-    const duration = prefersReducedMotion ? 100 : 520;
-    const timer = window.setTimeout(onComplete, duration);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const minDuration = prefersReducedMotion ? 120 : 480;
+
+    const minDelayPromise = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, minDuration);
+    });
+
+    const decodePromise = Promise.race([
+      Promise.all([
+        preloadAndDecodeImage(MEDIA_CONFIG.profilePhoto),
+        preloadAndDecodeImage(MEDIA_CONFIG.profilePhotoAnime),
+      ]).then(() => undefined),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 1800);
+      }),
+    ]);
+
+    Promise.all([minDelayPromise, decodePromise]).then(() => {
+      if (!cancelled) {
+        onComplete();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [prefersReducedMotion, onComplete]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Language, PortfolioContent } from '../data/content';
@@ -10,6 +10,8 @@ interface NavbarProps {
   nav: PortfolioContent['nav'];
   lang: Language;
   theme: Theme;
+  visible?: boolean;
+  fastTransition?: boolean;
   onChangeLang: (lang: Language) => void;
   onToggleTheme: () => void;
   onNavigate: (target: string) => void;
@@ -19,14 +21,29 @@ export function Navbar({
   nav,
   lang,
   theme,
+  visible = true,
+  fastTransition = false,
   onChangeLang,
   onToggleTheme,
   onNavigate,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [entranceSettled, setEntranceSettled] = useState(visible);
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const prefersReducedMotion = useMotionPreference();
+
+  useEffect(() => {
+    if (!visible) {
+      setEntranceSettled(false);
+      return;
+    }
+    const duration = prefersReducedMotion ? 410 : fastTransition ? 260 : 520;
+    const timer = window.setTimeout(() => {
+      setEntranceSettled(true);
+    }, duration);
+    return () => window.clearTimeout(timer);
+  }, [visible, prefersReducedMotion, fastTransition]);
 
   const links = [
     { label: nav.about, target: '#tentang' },
@@ -77,10 +94,22 @@ export function Navbar({
     onNavigate(target);
   };
 
+  const entranceDurationMs = prefersReducedMotion ? 400 : fastTransition ? 240 : 500;
+  const headerStyle: CSSProperties = {
+    opacity: visible ? 1 : 0,
+    transform: visible || prefersReducedMotion ? 'translate3d(0, 0, 0)' : 'translate3d(0, -8px, 0)',
+    pointerEvents: visible ? 'auto' : 'none',
+    transitionProperty: 'opacity, transform, background-color, border-color',
+    transitionDuration: entranceSettled ? '200ms' : `${entranceDurationMs}ms`,
+    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    willChange: visible && !entranceSettled ? 'transform, opacity' : 'auto',
+  };
+
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 bg-[#FAFAFA]/92 dark:bg-[#09090B]/92 backdrop-safe-blur backdrop-safe-nav border-b border-[#E4E4E7] dark:border-[#27272A] transition-colors duration-200"
+      style={headerStyle}
+      className="sticky top-0 z-40 bg-[#FAFAFA]/92 dark:bg-[#09090B]/92 backdrop-safe-blur backdrop-safe-nav border-b border-[#E4E4E7] dark:border-[#27272A]"
     >
       <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 min-[360px]:gap-2 md:gap-3 lg:gap-8">
         <a

@@ -47,66 +47,92 @@ export default function App() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [loaderExited, setLoaderExited] = useState(false);
-  const [introPending, setIntroPending] = useState<boolean>(() => {
-    try {
-      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-        return false;
-      }
-      return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
-  });
+  const [introActive, setIntroActive] = useState(true);
+  const [introStartMode, setIntroStartMode] = useState<'normal' | 'skip'>('normal');
+  const [fastTransition, setFastTransition] = useState(false);
+  const [heroPhotoHandedOver, setHeroPhotoHandedOver] = useState(false);
+  const [backdropVisible, setBackdropVisible] = useState(false);
+  const [navbarVisible, setNavbarVisible] = useState(false);
+  const [heroTextVisible, setHeroTextVisible] = useState(false);
+  const [choreographyDone, setChoreographyDone] = useState(false);
+
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedAchievementId, setSelectedAchievementId] = useState<string | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const heroPhotoRef = useRef<HTMLDivElement | null>(null);
+  const isScrollLockedRef = useRef(false);
 
   const handleLoaderComplete = useCallback(() => {
     setIsLoading(false);
   }, []);
 
-  const handleIntroComplete = useCallback(() => {
-    setIntroPending(false);
-  }, []);
-
-  const handleSkipAll = useCallback(() => {
+  const handleSkipLoader = useCallback(() => {
+    setIntroStartMode('skip');
+    setFastTransition(true);
     setIsLoading(false);
     setLoaderExited(true);
-    handleIntroComplete();
-  }, [handleIntroComplete]);
+  }, []);
 
-  // Progressive fail-safe timeouts so loader or intro curtain can never lock the page
+  const handleBackdropReveal = useCallback(() => {
+    setBackdropVisible(true);
+  }, []);
+
+  const handleNavbarReveal = useCallback(() => {
+    setNavbarVisible(true);
+  }, []);
+
+  const handleHeroTextReveal = useCallback(() => {
+    setHeroTextVisible(true);
+  }, []);
+
+  const handlePhotoHandedOver = useCallback(() => {
+    setHeroPhotoHandedOver(true);
+  }, []);
+
+  const handleFastModeStart = useCallback(() => {
+    setFastTransition(true);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setHeroPhotoHandedOver(true);
+    setBackdropVisible(true);
+    setNavbarVisible(true);
+    setHeroTextVisible(true);
+    setIntroActive(false);
+    setChoreographyDone(true);
+  }, []);
+
+  // Generous fail-safe timeouts so slow networks or blocked timers can never lock the page
   useEffect(() => {
     const loaderFailSafe = window.setTimeout(() => {
       setIsLoading(false);
-    }, 1200);
+    }, 2400);
 
     const exitFailSafe = window.setTimeout(() => {
       setLoaderExited(true);
-    }, 1500);
+    }, 2800);
 
-    const introFailSafe = window.setTimeout(() => {
-      setIntroPending(false);
-    }, 3600);
+    const masterFailSafe = window.setTimeout(() => {
+      handleIntroComplete();
+    }, 6400);
 
     return () => {
       window.clearTimeout(loaderFailSafe);
       window.clearTimeout(exitFailSafe);
-      window.clearTimeout(introFailSafe);
+      window.clearTimeout(masterFailSafe);
     };
-  }, []);
+  }, [handleIntroComplete]);
 
   useEffect(() => {
     if (isLoading || loaderExited) return;
     const timer = window.setTimeout(() => {
       setLoaderExited(true);
-    }, 350);
+    }, 260);
     return () => window.clearTimeout(timer);
   }, [isLoading, loaderExited]);
 
-  const isIntroActive = introPending;
-  const isHeroReady = !isLoading && loaderExited && !introPending;
+  const isIntroActive = introActive;
+  const isHeroReady = choreographyDone;
 
   const content = PORTFOLIO_CONTENT[lang];
   const selectedProject: ProjectItem | null = selectedProjectId
@@ -198,7 +224,7 @@ export default function App() {
           gsap.ticker.wake();
           if (
             !isLoading &&
-            !introPending &&
+            !introActive &&
             !selectedProjectId &&
             !selectedAchievementId
           ) {
@@ -213,7 +239,7 @@ export default function App() {
     handleVisibilityChange();
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isLoading, introPending, selectedProjectId, selectedAchievementId]);
+  }, [isLoading, introActive, selectedProjectId, selectedAchievementId]);
 
   // Sync HTML lang, document title, meta description & refresh ScrollTrigger on language toggle
   useEffect(() => {
@@ -261,7 +287,7 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  // Pause Lenis and lock body scroll while loader, intro, or any modal is open
+  // Pause Lenis and lock body scroll with scrollbar-width compensation (zero layout shift)
   useEffect(() => {
     const lenis = lenisRef.current;
     const locked =
@@ -270,7 +296,21 @@ export default function App() {
       Boolean(selectedProjectId) ||
       Boolean(selectedAchievementId);
 
-    document.body.style.overflow = locked ? 'hidden' : '';
+    if (locked && !isScrollLockedRef.current) {
+      const scrollbarWidth = Math.max(
+        0,
+        window.innerWidth - document.documentElement.clientWidth
+      );
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      isScrollLockedRef.current = true;
+    } else if (!locked && isScrollLockedRef.current) {
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      isScrollLockedRef.current = false;
+    }
 
     try {
       if (lenis) {
@@ -379,7 +419,7 @@ export default function App() {
           <LoadingScreen
             lang={lang}
             onComplete={handleLoaderComplete}
-            onSkip={handleSkipAll}
+            onSkip={handleSkipLoader}
           />
         )}
       </AnimatePresence>
@@ -388,7 +428,13 @@ export default function App() {
         <IntroSequence
           lang={lang}
           started={loaderExited}
+          startMode={introStartMode}
           heroPhotoRef={heroPhotoRef}
+          onBackdropReveal={handleBackdropReveal}
+          onNavbarReveal={handleNavbarReveal}
+          onHeroTextReveal={handleHeroTextReveal}
+          onPhotoHandedOver={handlePhotoHandedOver}
+          onFastModeStart={handleFastModeStart}
           onComplete={handleIntroComplete}
         />
       )}
@@ -398,6 +444,8 @@ export default function App() {
         nav={content.nav}
         lang={lang}
         theme={theme}
+        visible={navbarVisible}
+        fastTransition={fastTransition}
         onChangeLang={setLang}
         onToggleTheme={handleToggleTheme}
         onNavigate={scrollToTarget}
@@ -407,7 +455,10 @@ export default function App() {
         <Hero
           content={content.hero}
           ready={isHeroReady}
-          hidePhotoDuringIntro={isLoading || isIntroActive}
+          photoVisible={heroPhotoHandedOver}
+          backdropVisible={backdropVisible}
+          heroTextVisible={heroTextVisible}
+          fastTransition={fastTransition}
           heroPhotoRef={heroPhotoRef}
           onViewProjects={() => scrollToTarget('#proyek')}
           onScrollDown={() => scrollToTarget('#tentang')}

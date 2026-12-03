@@ -26,6 +26,7 @@ interface DualPortraitProps {
   initialMode?: PortraitMode;
   frameRef?: RefObject<HTMLDivElement | null>;
   frameClassName?: string;
+  frameStyle?: CSSProperties;
   onModeChange?: (mode: PortraitMode) => void;
   onTransitionStart?: () => void;
 }
@@ -54,18 +55,10 @@ interface ShardSpec {
 const TRANSITION_DURATION_MS = 900;
 const TRANSITION_DURATION_S = 0.9;
 const REDUCED_TRANSITION_MS = 450;
-const INITIAL_AUTO_DELAY_MS = 1500;
+const INITIAL_AUTO_DELAY_MS = 2600;
 const AUTO_INTERVAL_MS = 5000;
 const HOVER_RESUME_DELAY_MS = 2000;
 const SLICE_EASE = [0.22, 1, 0.36, 1] as const;
-
-const PORTRAIT_IMG_GLOW_STYLE: CSSProperties = {
-  filter: 'drop-shadow(0 6px 14px rgba(225, 29, 72, 0.2))',
-  maskImage:
-    'linear-gradient(to bottom, black 58%, rgba(0, 0, 0, 0.85) 76%, transparent 100%)',
-  WebkitMaskImage:
-    'linear-gradient(to bottom, black 58%, rgba(0, 0, 0, 0.85) 76%, transparent 100%)',
-};
 
 const PORTRAIT_MASK_STYLE: CSSProperties = {
   maskImage:
@@ -73,6 +66,8 @@ const PORTRAIT_MASK_STYLE: CSSProperties = {
   WebkitMaskImage:
     'linear-gradient(to bottom, black 58%, rgba(0, 0, 0, 0.85) 76%, transparent 100%)',
 };
+
+
 
 const FULL_CLIP = 'polygon(0% 0%, 208% 0%, 0% 208%)';
 
@@ -205,6 +200,7 @@ export function DualPortrait({
   initialMode = 'real',
   frameRef,
   frameClassName = '',
+  frameStyle,
   onModeChange,
   onTransitionStart,
 }: DualPortraitProps) {
@@ -476,8 +472,7 @@ export function DualPortrait({
 
   const renderPortraitImg = (
     m: PortraitMode,
-    hiddenForScreenReader: boolean,
-    withGlow = true
+    hiddenForScreenReader: boolean
   ) => {
     if (failedModes[m]) {
       return (
@@ -510,7 +505,7 @@ export function DualPortrait({
             [m]: true,
           }))
         }
-        style={withGlow ? PORTRAIT_IMG_GLOW_STYLE : PORTRAIT_MASK_STYLE}
+        style={PORTRAIT_MASK_STYLE}
         className="w-full h-full object-contain object-bottom select-none"
       />
     );
@@ -622,14 +617,15 @@ export function DualPortrait({
             : undefined
         }
         aria-label={interactive ? toggleAriaLabel : undefined}
+        style={frameStyle}
         className={`relative aspect-[840/1140] overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] dark:focus-visible:ring-[#FB7185] ${
           interactive ? 'cursor-pointer' : ''
         } ${frameClassName}`}
       >
-        {/* Lightweight static radial ambient halo behind cutout (replaces expensive double blur filter) */}
+        {/* Lightweight static radial ambient halo behind cutout (replaces expensive drop-shadow filter) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(225,29,72,0.14)_0%,rgba(244,63,94,0.05)_48%,transparent_72%)]"
+          className="pointer-events-none absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgba(225,29,72,0.16)_0%,rgba(244,63,94,0.06)_48%,transparent_72%)]"
         />
 
         {renderPersistentLayer('real')}
@@ -651,7 +647,7 @@ export function DualPortrait({
               }}
               className="pointer-events-none absolute inset-0"
             >
-              {renderPortraitImg(transition.to, true, false)}
+              {renderPortraitImg(transition.to, true)}
             </motion.div>
 
             <motion.div
@@ -666,7 +662,7 @@ export function DualPortrait({
               }}
               className="pointer-events-none absolute inset-0"
             >
-              {renderPortraitImg(transition.to, true, false)}
+              {renderPortraitImg(transition.to, true)}
             </motion.div>
 
             {/* Silk Crimson-Pink Diagonal Light Edge + Soft Scan-Line Veil */}
