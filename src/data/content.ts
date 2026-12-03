@@ -25,14 +25,6 @@ export interface ProjectItem {
   photoAlt: string;
 }
 
-export interface PklPhotoItem {
-  id: string;
-  src: string;
-  label: string;
-  caption: string;
-  alt: string;
-}
-
 export interface AchievementItem {
   id: string;
   title: string;
@@ -59,6 +51,8 @@ export interface EducationItem {
   institution: string;
   program: string;
   period: string;
+  logo: string;
+  logoAlt: string;
 }
 
 export interface PortfolioContent {
@@ -86,6 +80,10 @@ export interface PortfolioContent {
     scrollAriaLabel: string;
     profileSlotLabel: string;
     profileAlt: string;
+    profileAnimeAlt: string;
+    portraitToggleAriaLabel: string;
+    portraitRealLabel: string;
+    portraitAnimeLabel: string;
   };
   about: {
     number: string;
@@ -144,11 +142,14 @@ export interface PortfolioContent {
     pkl: {
       sectionTitle: string;
       company: string;
+      branch: string;
       period: string;
+      summary: string;
+      meta: Array<{ label: string; value: string }>;
       tasksTitle: string;
       tasks: string[];
-      docsTitle: string;
-      photos: PklPhotoItem[];
+      focusTitle: string;
+      focusTags: string[];
     };
     achievement: {
       sectionTitle: string;
@@ -232,13 +233,17 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
         { label: 'Kelas', value: 'XII TKJ 3' },
         { label: 'Sekolah', value: 'SMK Negeri 2 Kudus' },
         { label: 'Domisili', value: 'Kudus, Jawa Tengah' },
-        { label: 'Target utama', value: 'Kuliah Teknik Komputer' },
+        { label: 'Target Utama', value: 'Kuliah Teknik Komputer' },
       ],
       ctaProjects: 'Lihat Proyek',
       ctaPdf: 'Unduh CV',
       scrollAriaLabel: 'Gulir ke bagian Tentang saya',
       profileSlotLabel: 'Foto Profil',
-      profileAlt: 'Foto profil formal Yudho Rahmat Jati',
+      profileAlt: 'Foto profil formal realistis Yudho Rahmat Jati',
+      profileAnimeAlt: 'Ilustrasi potret bergaya anime Yudho Rahmat Jati',
+      portraitToggleAriaLabel: 'Tukar tampilan foto profil antara versi Real dan Anime',
+      portraitRealLabel: 'Real',
+      portraitAnimeLabel: 'Anime',
     },
     about: {
       number: '01',
@@ -407,9 +412,17 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
       accentWord: 'prestasi',
       pkl: {
         sectionTitle: 'Praktik Kerja Lapangan (PKL)',
-        company: 'Loka Net Jaya (LOKA.NET), Cabang Gebog',
-        period: '11 Mei – 11 September 2026 (4 bulan)',
-        tasksTitle: 'Tugas dan Pengalaman',
+        company: 'Loka Net Jaya (LOKA.NET)',
+        branch: 'Cabang Gebog, Kudus',
+        period: '11 Mei – 11 September 2026',
+        summary:
+          'Praktik kerja industri bidang layanan internet (ISP) dan infrastruktur jaringan bersama tim teknisi lapangan — berfokus pada instalasi, pemeliharaan jaringan, serta penanganan gangguan pelanggan.',
+        meta: [
+          { label: 'Bidang', value: 'ISP & Infrastruktur Jaringan' },
+          { label: 'Lokasi', value: 'Gebog, Kudus' },
+          { label: 'Durasi', value: '4 Bulan' },
+        ],
+        tasksTitle: 'Tugas & Pengalaman Lapangan',
         tasks: [
           'Membantu pelayanan teknis dan pemeriksaan jaringan pelanggan.',
           'Terlibat dalam instalasi serta pemeliharaan infrastruktur jaringan.',
@@ -417,29 +430,13 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
           'Berpartisipasi dalam pengerjaan proyek jaringan bersama teknisi.',
           'Mempelajari prosedur kerja dan penerapan teknologi jaringan secara langsung.',
         ],
-        docsTitle: 'Dokumentasi PKL',
-        photos: [
-          {
-            id: 'pkl-activity',
-            src: MEDIA_CONFIG.pklPhotos.activity,
-            label: 'Foto Dokumentasi 1',
-            caption: 'Foto kegiatan',
-            alt: 'Slot foto dokumentasi kegiatan PKL di Loka Net Jaya',
-          },
-          {
-            id: 'pkl-owner',
-            src: MEDIA_CONFIG.pklPhotos.owner,
-            label: 'Foto Dokumentasi 2',
-            caption: 'Foto bersama pemilik DUDI',
-            alt: 'Slot foto bersama pemilik DUDI Loka Net Jaya',
-          },
-          {
-            id: 'pkl-team',
-            src: MEDIA_CONFIG.pklPhotos.team,
-            label: 'Foto Dokumentasi 3',
-            caption: 'Foto bersama seluruh karyawan',
-            alt: 'Slot foto bersama seluruh karyawan Loka Net Jaya',
-          },
+        focusTitle: 'Area Kompetensi yang Diterapkan',
+        focusTags: [
+          'Pelayanan Teknis Pelanggan',
+          'Instalasi Jaringan',
+          'Pemeliharaan Infrastruktur',
+          'Penanganan Gangguan',
+          'Prosedur Kerja Lapangan',
         ],
       },
       achievement: {
@@ -530,16 +527,22 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
           institution: 'SMK Negeri 2 Kudus',
           program: 'Teknik Jaringan Komputer dan Telekomunikasi (TJKT)',
           period: '2024–sekarang',
+          logo: MEDIA_CONFIG.educationLogos.smk,
+          logoAlt: 'Logo resmi SMK Negeri 2 Kudus',
         },
         {
           institution: 'SMP Negeri 2 Dawe',
           program: 'Sekolah Menengah Pertama',
           period: '2021–2024',
+          logo: MEDIA_CONFIG.educationLogos.smp,
+          logoAlt: 'Logo resmi SMP Negeri 2 Dawe Kudus',
         },
         {
           institution: 'SD Negeri 8 Kandangmas',
           program: 'Sekolah Dasar',
           period: '2015–2021',
+          logo: MEDIA_CONFIG.educationLogos.sd,
+          logoAlt: 'Logo resmi Sekolah Dasar SD Negeri 8 Kandangmas',
         },
       ],
     },
@@ -599,7 +602,11 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
       ctaPdf: 'Download CV',
       scrollAriaLabel: 'Scroll to About section',
       profileSlotLabel: 'Profile Photo',
-      profileAlt: 'Formal profile photo of Yudho Rahmat Jati',
+      profileAlt: 'Formal realistic profile photo of Yudho Rahmat Jati',
+      profileAnimeAlt: 'Anime-style illustrated portrait of Yudho Rahmat Jati',
+      portraitToggleAriaLabel: 'Switch profile portrait between Real and Anime versions',
+      portraitRealLabel: 'Real',
+      portraitAnimeLabel: 'Anime',
     },
     about: {
       number: '01',
@@ -768,8 +775,16 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
       accentWord: 'achievements',
       pkl: {
         sectionTitle: 'Industrial Internship (PKL)',
-        company: 'Loka Net Jaya (LOKA.NET), Gebog Branch',
-        period: 'May 11 – September 11, 2026 (4 months)',
+        company: 'Loka Net Jaya (LOKA.NET)',
+        branch: 'Gebog Branch, Kudus',
+        period: 'May 11 – September 11, 2026',
+        summary:
+          'Hands-on industrial internship in Internet Service Provider (ISP) operations and network infrastructure alongside field technicians — covering installation, maintenance, and customer fault troubleshooting.',
+        meta: [
+          { label: 'Field', value: 'ISP & Network Infrastructure' },
+          { label: 'Location', value: 'Gebog, Kudus' },
+          { label: 'Duration', value: '4 Months' },
+        ],
         tasksTitle: 'Responsibilities & Hands-On Experience',
         tasks: [
           'Assisted with technical support and customer network inspections.',
@@ -778,29 +793,13 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
           'Collaborated on field network deployment projects alongside technicians.',
           'Applied standard operating procedures and real-world networking practices.',
         ],
-        docsTitle: 'Internship Documentation',
-        photos: [
-          {
-            id: 'pkl-activity',
-            src: MEDIA_CONFIG.pklPhotos.activity,
-            label: 'Internship Photo 1',
-            caption: 'Field activity photo',
-            alt: 'Internship documentation slot: Field activity photo at Loka Net Jaya',
-          },
-          {
-            id: 'pkl-owner',
-            src: MEDIA_CONFIG.pklPhotos.owner,
-            label: 'Internship Photo 2',
-            caption: 'Photo with industry partner owner',
-            alt: 'Internship documentation slot: Photo with Loka Net Jaya owner',
-          },
-          {
-            id: 'pkl-team',
-            src: MEDIA_CONFIG.pklPhotos.team,
-            label: 'Internship Photo 3',
-            caption: 'Photo with all staff members',
-            alt: 'Internship documentation slot: Group photo with Loka Net Jaya staff',
-          },
+        focusTitle: 'Applied Practice Areas',
+        focusTags: [
+          'Customer Technical Support',
+          'Network Installation',
+          'Infrastructure Maintenance',
+          'Outage Troubleshooting',
+          'Field SOP Execution',
         ],
       },
       achievement: {
@@ -895,16 +894,22 @@ export const PORTFOLIO_CONTENT: Record<Language, PortfolioContent> = {
           institution: 'SMK Negeri 2 Kudus',
           program: 'Computer Network and Telecommunications Engineering (TJKT)',
           period: '2024–present',
+          logo: MEDIA_CONFIG.educationLogos.smk,
+          logoAlt: 'Official crest of SMK Negeri 2 Kudus',
         },
         {
           institution: 'SMP Negeri 2 Dawe',
           program: 'Junior High School',
           period: '2021–2024',
+          logo: MEDIA_CONFIG.educationLogos.smp,
+          logoAlt: 'Official crest of SMP Negeri 2 Dawe Kudus',
         },
         {
           institution: 'SD Negeri 8 Kandangmas',
           program: 'Elementary School',
           period: '2015–2021',
+          logo: MEDIA_CONFIG.educationLogos.sd,
+          logoAlt: 'Official emblem of SD Negeri 8 Kandangmas',
         },
       ],
     },

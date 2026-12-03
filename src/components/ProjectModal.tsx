@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import type { PortfolioContent, ProjectItem } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 import { MediaSlot } from './MediaSlot';
 
 interface ProjectModalProps {
@@ -17,7 +18,7 @@ export function ProjectModal({
   onClose,
   onNavigate,
 }: ProjectModalProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -94,7 +95,7 @@ export function ProjectModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-project-title"
-          className="fixed inset-0 z-50 bg-[#09090B]/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#09090B]/60 dark:bg-black/75 backdrop-safe-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
         >
           <motion.div
             ref={dialogRef}
@@ -106,10 +107,10 @@ export function ProjectModal({
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
             data-lenis-prevent
-            className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-[#FFFFFF] dark:bg-[#121216] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl shadow-xl dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] focus:outline-none"
+            className="relative w-full max-w-3xl max-h-modal-90 overflow-y-auto overscroll-contain bg-[#FFFFFF] dark:bg-[#121216] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl shadow-xl dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] focus:outline-none"
           >
             {/* Modal Sticky Header */}
-            <div className="sticky top-0 z-10 bg-[#FFFFFF]/95 dark:bg-[#121216]/95 backdrop-blur-md border-b border-[#E4E4E7] dark:border-[#27272A] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <div className="sticky top-0 z-10 bg-[#FFFFFF]/95 dark:bg-[#121216]/95 backdrop-safe-blur backdrop-safe-panel border-b border-[#E4E4E7] dark:border-[#27272A] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#5B5B63] dark:text-[#A1A1AA] font-medium">
                 <span className="font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                   {project.number}
@@ -144,6 +145,8 @@ export function ProjectModal({
                   src={project.photo}
                   alt={project.photoAlt}
                   slotLabel={project.photoLabel}
+                  width={1120}
+                  height={747}
                   aspectClass="aspect-[16/10]"
                   className="rounded-xl"
                 />

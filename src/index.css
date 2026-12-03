@@ -2,6 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --bg-canvas: #FAFAFA;
   --bg-surface: #FFFFFF;
   --bg-soft: #F4F4F5;
@@ -13,6 +14,7 @@
 }
 
 :root.dark {
+  color-scheme: dark;
   --bg-canvas: #09090B;
   --bg-surface: #111115;
   --bg-soft: #18181D;
@@ -42,6 +44,7 @@
     color: var(--text-primary);
     scroll-behavior: auto;
     font-optical-sizing: auto;
+    overflow-x: hidden;
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
@@ -60,6 +63,7 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     line-height: 1.65;
+    overflow-x: hidden;
     overflow-x: clip;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -90,6 +94,94 @@
   }
 }
 
+/* Viewport height & overflow compatibility fallbacks (Safari iOS 14+, old Android Chrome, WebViews) */
+.overflow-x-clip-safe {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.h-dvh-safe {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.min-h-hero-safe {
+  min-height: calc(100vh - 4rem);
+  min-height: calc(100svh - 4rem);
+  min-height: calc(100dvh - 4rem);
+}
+
+.max-h-drawer-safe {
+  max-height: calc(100vh - 4.25rem);
+  max-height: calc(100dvh - 4.25rem);
+}
+
+.max-h-modal-90 {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.max-h-modal-92 {
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+
+.max-h-cert-safe {
+  max-height: 64vh;
+  max-height: 64dvh;
+}
+
+/* Vendor-prefixed backdrop-filter + solid readability fallback */
+.backdrop-safe-blur {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.backdrop-safe-blur-sm {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .backdrop-safe-nav {
+    background-color: rgba(250, 250, 250, 0.98) !important;
+  }
+  :root.dark .backdrop-safe-nav {
+    background-color: rgba(9, 9, 11, 0.98) !important;
+  }
+  .backdrop-safe-panel {
+    background-color: rgba(255, 255, 255, 0.98) !important;
+  }
+  :root.dark .backdrop-safe-panel {
+    background-color: rgba(18, 18, 22, 0.98) !important;
+  }
+}
+
+/* Marquee edge fade mask with -webkit- prefix */
+.marquee-edge-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+/* Skill bar progressive transform animation (default state = filled scaleX(1)) */
+@keyframes skill-bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.skill-bar-segment {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.skill-bar-segment-animate {
+  animation: skill-bar-fill 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @keyframes marquee-scroll {
   0% {
     transform: translateX(0%);
@@ -111,17 +203,159 @@
   animation-play-state: paused;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+@keyframes hero-glow-breathe {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.6;
   }
-
-  .animate-marquee {
-    animation: none;
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
   }
 }
 
+@keyframes hero-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-orbit-ccw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes hero-pulse-fade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+.hero-float-slow {
+  animation: hero-float-slow 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-float-paused {
+  animation-play-state: paused !important;
+  will-change: auto;
+}
+
+.hero-layer-contain {
+  contain: layout style paint;
+}
+
+.hero-dot-grid {
+  background-image: radial-gradient(circle, rgba(225, 29, 72, 0.1) 1px, transparent 1.15px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(circle at center, #000 32%, transparent 72%);
+  mask-image: radial-gradient(circle at center, #000 32%, transparent 72%);
+}
+
+:root.dark .hero-dot-grid {
+  background-image: radial-gradient(circle, rgba(251, 113, 133, 0.14) 1px, transparent 1.15px);
+}
+
+.hero-glow-breathe {
+  animation: hero-glow-breathe 6s ease-in-out infinite;
+}
+
+.hero-orbit-cw {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: hero-orbit-cw 24s linear infinite;
+}
+
+.hero-orbit-ccw {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: hero-orbit-ccw 36s linear infinite;
+}
+
+.hero-pulse-fade {
+  animation: hero-pulse-fade 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+.hero-backdrop-active .hero-glow-breathe,
+.hero-backdrop-active .hero-orbit-cw,
+.hero-backdrop-active .hero-orbit-ccw {
+  will-change: transform, opacity;
+}
+
+.hero-backdrop-paused .hero-glow-breathe,
+.hero-backdrop-paused .hero-orbit-cw,
+.hero-backdrop-paused .hero-orbit-ccw,
+.hero-backdrop-paused .hero-pulse-fade,
+.is-tab-hidden .hero-glow-breathe,
+.is-tab-hidden .hero-orbit-cw,
+.is-tab-hidden .hero-orbit-ccw,
+.is-tab-hidden .hero-pulse-fade,
+.is-tab-hidden .hero-float-slow,
+.is-tab-hidden .animate-ping {
+  animation-play-state: paused !important;
+  will-change: auto;
+}
+
+/* Lightweight reduced-motion mode (battery saver / accessibility): soften instead of killing completely */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .animate-marquee {
+    animation-duration: 72s;
+  }
+
+  .skill-bar-segment-animate {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .hero-glow-breathe {
+    animation: hero-glow-breathe 12s ease-in-out infinite;
+    opacity: 0.78;
+  }
+
+  .hero-orbit-cw {
+    animation-duration: 56s;
+  }
+
+  .hero-orbit-ccw {
+    animation-duration: 84s;
+  }
+
+  .hero-float-slow {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .hero-pulse-fade {
+    animation: none;
+    opacity: 0;
+  }
+}

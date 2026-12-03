@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Award, X } from 'lucide-react';
 import type { AchievementItem } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 
 interface CertificateModalProps {
   achievement: AchievementItem | null;
@@ -21,7 +22,7 @@ export function CertificateModal({
   onClose,
   onNavigate,
 }: CertificateModalProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -101,7 +102,7 @@ export function CertificateModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-certificate-title"
-          className="fixed inset-0 z-50 bg-[#09090B]/65 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#09090B]/65 dark:bg-black/80 backdrop-safe-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
         >
           <motion.div
             ref={dialogRef}
@@ -113,10 +114,10 @@ export function CertificateModal({
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
             data-lenis-prevent
-            className="relative w-full max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain bg-[#FFFFFF] dark:bg-[#121216] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl shadow-2xl dark:shadow-[0_24px_64px_rgba(0,0,0,0.7)] focus:outline-none"
+            className="relative w-full max-w-4xl max-h-modal-92 overflow-y-auto overscroll-contain bg-[#FFFFFF] dark:bg-[#121216] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl shadow-2xl dark:shadow-[0_24px_64px_rgba(0,0,0,0.7)] focus:outline-none"
           >
             {/* Modal Sticky Header */}
-            <div className="sticky top-0 z-10 bg-[#FFFFFF]/95 dark:bg-[#121216]/95 backdrop-blur-md border-b border-[#E4E4E7] dark:border-[#27272A] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <div className="sticky top-0 z-10 bg-[#FFFFFF]/95 dark:bg-[#121216]/95 backdrop-safe-blur backdrop-safe-panel border-b border-[#E4E4E7] dark:border-[#27272A] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#5B5B63] dark:text-[#A1A1AA] font-medium">
                 <span className="font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                   {labels.modalTitle}
@@ -153,11 +154,13 @@ export function CertificateModal({
                   <img
                     src={achievement.certificateSrc}
                     alt={achievement.certificateAlt}
+                    width={1224}
+                    height={816}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setFailedSrc(achievement.certificateSrc)}
-                    className="w-full max-h-[64dvh] object-contain rounded-lg ring-1 ring-[#09090B]/10 dark:ring-white/10 shadow-[0_12px_36px_-10px_rgba(9,9,11,0.14)] dark:shadow-[0_16px_42px_-10px_rgba(0,0,0,0.65)] bg-[#FFFFFF]"
+                    className="w-full max-h-cert-safe object-contain rounded-lg ring-1 ring-[#09090B]/10 dark:ring-white/10 shadow-[0_12px_36px_-10px_rgba(9,9,11,0.14)] dark:shadow-[0_16px_42px_-10px_rgba(0,0,0,0.65)] bg-[#FFFFFF]"
                   />
                 ) : (
                   <div className="py-16 px-6 flex flex-col items-center text-center">

@@ -1,7 +1,8 @@
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Eye } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowUpRight, Briefcase, Eye } from 'lucide-react';
 import type { AchievementItem, PortfolioContent } from '../data/content';
-import { MediaSlot } from './MediaSlot';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import { useProgressiveReveal } from '../hooks/useProgressiveReveal';
 import { ScrollWordReveal } from './ScrollWordReveal';
 
 interface ExperienceProps {
@@ -10,7 +11,9 @@ interface ExperienceProps {
 }
 
 export function Experience({ content, onSelectAchievement }: ExperienceProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
+  const pklReveal = useProgressiveReveal<HTMLDivElement>({ threshold: 0.12, fallbackMs: 1500 });
+  const achReveal = useProgressiveReveal<HTMLDivElement>({ threshold: 0.12, fallbackMs: 1500 });
 
   return (
     <section
@@ -38,7 +41,7 @@ export function Experience({ content, onSelectAchievement }: ExperienceProps) {
               className="font-serif font-medium text-[clamp(2rem,3.6vw,2.85rem)] leading-[1.12] tracking-[-0.015em] text-[#09090B] dark:text-[#FAFAFA]"
             />
 
-            {/* 1. PKL Vertical Timeline */}
+            {/* 1. PKL Editorial Timeline Card (Privacy-Safe, No Company Photos) */}
             <div>
               <div className="flex items-baseline justify-between mb-6">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#5B5B63] dark:text-[#A1A1AA]">
@@ -53,91 +56,113 @@ export function Experience({ content, onSelectAchievement }: ExperienceProps) {
                 />
 
                 <motion.div
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  ref={pklReveal.ref}
+                  initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 16 }}
+                  animate={
+                    pklReveal.isRevealed
+                      ? { opacity: 1, y: 0 }
+                      : prefersReducedMotion
+                        ? { opacity: 0.72 }
+                        : { opacity: 0.85, y: 16 }
+                  }
+                  transition={{ duration: prefersReducedMotion ? 0.3 : 0.45, ease: [0.16, 1, 0.3, 1] }}
                   className="bg-[#FFFFFF] dark:bg-[#141418] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl p-5 sm:p-8 shadow-[0_1px_3px_rgba(9,9,11,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.28)]"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-5 border-b border-[#E4E4E7] dark:border-[#27272A]">
-                    <h4 className="font-serif font-medium text-xl sm:text-[26px] leading-tight tracking-[-0.015em] text-[#09090B] dark:text-[#FAFAFA]">
-                      {content.pkl.company}
-                    </h4>
-                    <span className="text-xs sm:text-sm font-medium text-[#5B5B63] dark:text-[#A1A1AA] tabular-nums sm:whitespace-nowrap">
+                  {/* Company Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-6">
+                    <div className="flex items-start gap-3.5">
+                      <span
+                        className="mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FAFAFA] dark:bg-[#18181D] border border-[#E4E4E7] dark:border-[#27272A] text-[#E11D48] dark:text-[#FB7185] shrink-0"
+                        aria-hidden="true"
+                      >
+                        <Briefcase className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h4 className="font-serif font-medium text-xl sm:text-[26px] leading-[1.18] tracking-[-0.015em] text-[#09090B] dark:text-[#FAFAFA]">
+                          {content.pkl.company}
+                        </h4>
+                        <p className="mt-1 text-xs sm:text-sm font-medium text-[#5B5B63] dark:text-[#A1A1AA]">
+                          {content.pkl.branch}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="self-start sm:self-auto inline-flex items-center px-3 py-1 rounded-lg bg-[#FAFAFA] dark:bg-[#18181D] border border-[#E4E4E7] dark:border-[#27272A] text-xs font-semibold text-[#09090B] dark:text-[#FAFAFA] tabular-nums whitespace-nowrap">
                       {content.pkl.period}
                     </span>
                   </div>
 
-                  <div className="mt-6">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[#5B5B63] dark:text-[#A1A1AA]">
-                      {content.pkl.tasksTitle}
-                    </div>
-                    <ol className="mt-3.5 space-y-2.5">
-                      {content.pkl.tasks.map((task, idx) => (
-                        <li
-                          key={task}
-                          className="flex items-start gap-3 text-[15px] sm:text-base leading-[1.6] text-[#52525B] dark:text-[#D4D4D8]"
+                  {/* Summary + 3-Column Editorial Metadata */}
+                  <div className="py-5 border-y border-[#E4E4E7] dark:border-[#27272A] space-y-5">
+                    <p className="text-[15px] sm:text-base leading-[1.68] text-[#52525B] dark:text-[#D4D4D8]">
+                      {content.pkl.summary}
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                      {content.pkl.meta.map((item) => (
+                        <div
+                          key={item.label}
+                          className="rounded-xl bg-[#FAFAFA] dark:bg-[#18181D] border border-[#E4E4E7] dark:border-[#27272A] px-3.5 py-2.5"
                         >
-                          <span className="text-xs font-semibold text-[#E11D48] dark:text-[#FB7185] tabular-nums mt-1.5 shrink-0">
-                            0{idx + 1}
-                          </span>
-                          <span>{task}</span>
-                        </li>
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5B5B63] dark:text-[#A1A1AA]">
+                            {item.label}
+                          </div>
+                          <div className="mt-0.5 text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+                            {item.value}
+                          </div>
+                        </div>
                       ))}
-                    </ol>
+                    </div>
                   </div>
 
-                  {/* PKL Documentation Editorial Gallery (2-up Field & Owner + Full-Width Team Panorama) */}
-                  <div className="mt-8 pt-6 border-t border-[#E4E4E7] dark:border-[#27272A]">
+                  {/* Responsibilities & Experience — Balanced Editorial Grid */}
+                  <div className="mt-6">
                     <div className="flex items-baseline justify-between mb-4">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#5B5B63] dark:text-[#A1A1AA]">
-                        {content.pkl.docsTitle}
+                        {content.pkl.tasksTitle}
                       </div>
                       <span className="text-xs text-[#5B5B63] dark:text-[#A1A1AA] tabular-nums">
-                        0{content.pkl.photos.length}
+                        0{content.pkl.tasks.length}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                      {content.pkl.photos.map((photo, idx) => {
-                        const isWideTeamPhoto = idx === 2;
-                        const focalClass =
-                          photo.id === 'pkl-owner'
-                            ? 'object-[50%_20%]'
-                            : photo.id === 'pkl-team'
-                              ? 'object-[50%_25%]'
-                              : 'object-center';
-                        const zoomClass = prefersReducedMotion
-                          ? ''
-                          : 'transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]';
+                    <ol className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {content.pkl.tasks.map((task, idx) => {
+                        const isLastOdd =
+                          content.pkl.tasks.length % 2 === 1 &&
+                          idx === content.pkl.tasks.length - 1;
 
                         return (
-                          <figure
-                            key={photo.id}
-                            className={`group space-y-2.5 ${
-                              isWideTeamPhoto ? 'sm:col-span-2' : ''
+                          <li
+                            key={task}
+                            className={`rounded-xl bg-[#FAFAFA] dark:bg-[#18181D] border border-[#E4E4E7] dark:border-[#27272A] px-4 py-3.5 flex items-start gap-3 text-sm sm:text-[15px] leading-[1.58] text-[#52525B] dark:text-[#D4D4D8] ${
+                              isLastOdd ? 'md:col-span-2' : ''
                             }`}
                           >
-                            <MediaSlot
-                              src={photo.src}
-                              alt={photo.alt}
-                              slotLabel={photo.label}
-                              aspectClass={isWideTeamPhoto ? 'aspect-[16/9]' : 'aspect-[3/2]'}
-                              imgClassName={`${focalClass} ${zoomClass}`}
-                              className="rounded-xl"
-                            />
-                            <figcaption className="flex items-baseline gap-2 text-xs text-[#52525B] dark:text-[#D4D4D8] font-medium">
-                              <span className="tabular-nums font-semibold text-[#E11D48] dark:text-[#FB7185]">
-                                0{idx + 1}
-                              </span>
-                              <span aria-hidden="true" className="text-[#5B5B63] dark:text-[#A1A1AA]">
-                                ·
-                              </span>
-                              <span>{photo.caption}</span>
-                            </figcaption>
-                          </figure>
+                            <span className="text-xs font-semibold text-[#E11D48] dark:text-[#FB7185] tabular-nums mt-0.5 shrink-0">
+                              0{idx + 1}
+                            </span>
+                            <span>{task}</span>
+                          </li>
                         );
                       })}
+                    </ol>
+                  </div>
+
+                  {/* Applied Competency Focus Areas */}
+                  <div className="mt-6 pt-5 border-t border-[#E4E4E7] dark:border-[#27272A]">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[#5B5B63] dark:text-[#A1A1AA] mb-3">
+                      {content.pkl.focusTitle}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {content.pkl.focusTags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-3 py-1.5 text-xs font-medium text-[#09090B] dark:text-[#FAFAFA] bg-[#F4F4F5] dark:bg-[#1C1C22] border border-[#E4E4E7] dark:border-[#27272A] rounded-lg"
+                        >
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 </motion.div>
@@ -155,16 +180,21 @@ export function Experience({ content, onSelectAchievement }: ExperienceProps) {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div ref={achReveal.ref} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {content.achievement.items.map((item, idx) => (
                   <motion.article
                     key={item.id}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
+                    initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 14 }}
+                    animate={
+                      achReveal.isRevealed
+                        ? { opacity: 1, y: 0 }
+                        : prefersReducedMotion
+                          ? { opacity: 0.72 }
+                          : { opacity: 0.85, y: 14 }
+                    }
                     transition={{
-                      duration: 0.45,
-                      delay: idx * 0.08,
+                      duration: prefersReducedMotion ? 0.3 : 0.42,
+                      delay: prefersReducedMotion ? 0 : idx * 0.06,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     whileHover={prefersReducedMotion ? undefined : { y: -3 }}

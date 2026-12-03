@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Cable, Layers, Network } from 'lucide-react';
 import type { PortfolioContent, SkillItem, SkillLevel } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import { useProgressiveReveal } from '../hooks/useProgressiveReveal';
 import { ScrollWordReveal } from './ScrollWordReveal';
 
 interface SkillsProps {
@@ -13,37 +15,42 @@ function LevelSegments({
   level,
   name,
   levelLabel,
+  animateBars,
+  prefersReducedMotion,
+  className = 'w-20 sm:w-24 shrink-0',
 }: {
   level: SkillLevel;
   name: string;
   levelLabel: string;
+  animateBars: boolean;
+  prefersReducedMotion: boolean;
+  className?: string;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <div
-      className="grid grid-cols-3 gap-1.5 w-20 sm:w-24 shrink-0"
+      className={`grid grid-cols-3 gap-1.5 ${className}`}
       role="img"
       aria-label={`${name}: ${levelLabel} (${level}/3)`}
     >
       {[1, 2, 3].map((segment) => {
         const isFilled = segment <= level;
+        const shouldAnimate = isFilled && animateBars && !prefersReducedMotion;
+
         return (
           <div
             key={segment}
             className="h-1.5 rounded-full bg-[#F4F4F5] dark:bg-[#1C1C22] overflow-hidden"
           >
             {isFilled && (
-              <motion.div
-                initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.45,
-                  delay: 0.06 + (segment - 1) * 0.06,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="h-full w-full origin-left bg-[#09090B] dark:bg-[#FAFAFA] rounded-full"
+              <span
+                style={
+                  shouldAnimate
+                    ? { animationDelay: `${(segment - 1) * 65}ms` }
+                    : undefined
+                }
+                className={`block h-full w-full rounded-full bg-[#09090B] dark:bg-[#FAFAFA] skill-bar-segment ${
+                  shouldAnimate ? 'skill-bar-segment-animate' : ''
+                }`}
               />
             )}
           </div>
@@ -53,18 +60,35 @@ function LevelSegments({
   );
 }
 
-function FeaturedSkillCard({ item, index }: { item: SkillItem; index: number }) {
-  const prefersReducedMotion = useReducedMotion();
+function FeaturedSkillCard({
+  item,
+  index,
+  prefersReducedMotion,
+}: {
+  item: SkillItem;
+  index: number;
+  prefersReducedMotion: boolean;
+}) {
+  const { ref, isRevealed } = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.12,
+    fallbackMs: 1500,
+    resetKey: `${item.name}-${item.level}`,
+  });
 
   return (
     <motion.div
-      layout={!prefersReducedMotion}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      ref={ref}
+      initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 14 }}
+      animate={
+        isRevealed
+          ? { opacity: 1, y: 0 }
+          : prefersReducedMotion
+            ? { opacity: 0.72 }
+            : { opacity: 0.85, y: 14 }
+      }
       transition={{
-        duration: 0.45,
-        delay: index * 0.07,
+        duration: prefersReducedMotion ? 0.3 : 0.42,
+        delay: prefersReducedMotion ? 0 : index * 0.06,
         ease: [0.16, 1, 0.3, 1],
       }}
       whileHover={prefersReducedMotion ? undefined : { y: -4 }}
@@ -89,30 +113,14 @@ function FeaturedSkillCard({ item, index }: { item: SkillItem; index: number }) 
       </div>
 
       <div className="w-full">
-        <div
-          className="grid grid-cols-3 gap-1.5"
-          role="img"
-          aria-label={`${item.name}: ${item.levelLabel} (${item.level}/3)`}
-        >
-          {[1, 2, 3].map((segment) => (
-            <div
-              key={segment}
-              className="h-1.5 rounded-full bg-[#F4F4F5] dark:bg-[#1C1C22] overflow-hidden"
-            >
-              <motion.div
-                initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.5,
-                  delay: 0.08 + (segment - 1) * 0.08,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="h-full w-full origin-left bg-[#09090B] dark:bg-[#FAFAFA] rounded-full"
-              />
-            </div>
-          ))}
-        </div>
+        <LevelSegments
+          level={item.level}
+          name={item.name}
+          levelLabel={item.levelLabel}
+          animateBars={isRevealed}
+          prefersReducedMotion={prefersReducedMotion}
+          className="w-full"
+        />
       </div>
     </motion.div>
   );
@@ -126,7 +134,7 @@ const TOOL_ICON_MAP = {
 
 export function Skills({ content }: SkillsProps) {
   const [selectedLevel, setSelectedLevel] = useState<'all' | SkillLevel>('all');
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
 
   const filteredHardSkills = useMemo(() => {
     if (selectedLevel === 'all') return content.hardSkills;
@@ -143,9 +151,29 @@ export function Skills({ content }: SkillsProps) {
     [filteredHardSkills]
   );
 
+  const standardReveal = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.1,
+    fallbackMs: 1500,
+    resetKey: `${selectedLevel}-${content.hardTitle}`,
+  });
+
+  const toolsReveal = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.1,
+    fallbackMs: 1500,
+  });
+
+  const softReveal = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.1,
+    fallbackMs: 1500,
+  });
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
+      try {
+        ScrollTrigger.refresh();
+      } catch {
+        // Ignore ScrollTrigger errors on constrained browsers
+      }
     }, 140);
     return () => window.clearTimeout(timer);
   }, [selectedLevel]);
@@ -261,7 +289,12 @@ export function Skills({ content }: SkillsProps) {
               {advancedHardSkills.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
                   {advancedHardSkills.map((skill, idx) => (
-                    <FeaturedSkillCard key={skill.name} item={skill} index={idx} />
+                    <FeaturedSkillCard
+                      key={`${selectedLevel}-${skill.name}`}
+                      item={skill}
+                      index={idx}
+                      prefersReducedMotion={prefersReducedMotion}
+                    />
                   ))}
                 </div>
               )}
@@ -269,17 +302,22 @@ export function Skills({ content }: SkillsProps) {
               {/* Mobile: Individual Cards | Tablet/Desktop: 2-Column Matrix */}
               {standardHardSkills.length > 0 && (
                 <motion.div
-                  layout={!prefersReducedMotion}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.12 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  ref={standardReveal.ref}
+                  initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 14 }}
+                  animate={
+                    standardReveal.isRevealed
+                      ? { opacity: 1, y: 0 }
+                      : prefersReducedMotion
+                        ? { opacity: 0.72 }
+                        : { opacity: 0.85, y: 14 }
+                  }
+                  transition={{ duration: prefersReducedMotion ? 0.3 : 0.42, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-2.5 sm:space-y-0 sm:bg-[#FFFFFF] dark:sm:bg-[#141418] sm:border sm:border-[#E4E4E7] dark:sm:border-[#27272A] sm:rounded-2xl sm:overflow-hidden sm:shadow-[0_1px_3px_rgba(9,9,11,0.03)] dark:sm:shadow-[0_1px_3px_rgba(0,0,0,0.25)]"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-0">
                     {standardHardSkills.map((skill, idx) => (
                       <div
-                        key={skill.name}
+                        key={`${selectedLevel}-${skill.name}`}
                         className={`bg-[#FFFFFF] dark:bg-[#141418] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl p-4 sm:rounded-none sm:border-0 sm:px-6 sm:py-4 flex items-center justify-between gap-4 sm:border-b sm:border-[#E4E4E7] dark:sm:border-[#27272A] hover:bg-[#FAFAFA] dark:hover:bg-[#18181D] transition-colors ${
                           idx % 2 === 0 ? 'md:border-r md:border-[#E4E4E7] dark:md:border-[#27272A]' : ''
                         } ${
@@ -300,6 +338,8 @@ export function Skills({ content }: SkillsProps) {
                           level={skill.level}
                           name={skill.name}
                           levelLabel={skill.levelLabel}
+                          animateBars={standardReveal.isRevealed}
+                          prefersReducedMotion={prefersReducedMotion}
                         />
                       </div>
                     ))}
@@ -320,10 +360,16 @@ export function Skills({ content }: SkillsProps) {
               </div>
 
               <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+                ref={toolsReveal.ref}
+                initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 16 }}
+                animate={
+                  toolsReveal.isRevealed
+                    ? { opacity: 1, y: 0 }
+                    : prefersReducedMotion
+                      ? { opacity: 0.72 }
+                      : { opacity: 0.85, y: 16 }
+                }
+                transition={{ duration: prefersReducedMotion ? 0.3 : 0.45, ease: [0.16, 1, 0.3, 1] }}
                 className="bg-[#FFFFFF] dark:bg-[#141418] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7] dark:divide-[#27272A] shadow-[0_1px_3px_rgba(9,9,11,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.25)]"
               >
                 {content.tools.map((group, idx) => {
@@ -365,7 +411,7 @@ export function Skills({ content }: SkillsProps) {
             </div>
 
             {/* 3. Soft Skills Matrix */}
-            <div>
+            <div ref={softReveal.ref}>
               <div className="flex items-baseline justify-between pb-4 border-b border-[#E4E4E7] dark:border-[#27272A] mb-6">
                 <h3 className="text-lg font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                   {content.softTitle}
@@ -379,12 +425,17 @@ export function Skills({ content }: SkillsProps) {
                 {content.softSkills.map((skill, idx) => (
                   <motion.div
                     key={skill.name}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.15 }}
+                    initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 14 }}
+                    animate={
+                      softReveal.isRevealed
+                        ? { opacity: 1, y: 0 }
+                        : prefersReducedMotion
+                          ? { opacity: 0.72 }
+                          : { opacity: 0.85, y: 14 }
+                    }
                     transition={{
-                      duration: 0.42,
-                      delay: idx * 0.05,
+                      duration: prefersReducedMotion ? 0.3 : 0.4,
+                      delay: prefersReducedMotion ? 0 : idx * 0.05,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     whileHover={prefersReducedMotion ? undefined : { y: -4 }}
@@ -402,6 +453,8 @@ export function Skills({ content }: SkillsProps) {
                       level={skill.level}
                       name={skill.name}
                       levelLabel={skill.levelLabel}
+                      animateBars={softReveal.isRevealed}
+                      prefersReducedMotion={prefersReducedMotion}
                     />
                   </motion.div>
                 ))}

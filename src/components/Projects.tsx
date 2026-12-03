@@ -1,6 +1,8 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import type { PortfolioContent, ProjectItem } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import { useProgressiveReveal } from '../hooks/useProgressiveReveal';
 import { MediaSlot } from './MediaSlot';
 import { ScrollWordReveal } from './ScrollWordReveal';
 
@@ -10,8 +12,16 @@ interface ProjectsProps {
 }
 
 export function Projects({ content, onSelectProject }: ProjectsProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
   const [featuredProject, ...secondaryProjects] = content.items;
+  const featuredReveal = useProgressiveReveal<HTMLElement>({
+    threshold: 0.12,
+    fallbackMs: 1500,
+  });
+  const gridReveal = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.1,
+    fallbackMs: 1500,
+  });
 
   return (
     <section
@@ -49,10 +59,16 @@ export function Projects({ content, onSelectProject }: ProjectsProps) {
         <div className="mt-10 sm:mt-14 space-y-6">
           {featuredProject && (
             <motion.article
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              ref={featuredReveal.ref}
+              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 16 }}
+              animate={
+                featuredReveal.isRevealed
+                  ? { opacity: 1, y: 0 }
+                  : prefersReducedMotion
+                    ? { opacity: 0.72 }
+                    : { opacity: 0.85, y: 16 }
+              }
+              transition={{ duration: prefersReducedMotion ? 0.3 : 0.45, ease: [0.16, 1, 0.3, 1] }}
               whileHover={prefersReducedMotion ? undefined : { y: -4 }}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.995 }}
               className="group bg-[#FAFAFA] dark:bg-[#18181D] hover:bg-[#FFFFFF] dark:hover:bg-[#1E1E24] border border-[#E4E4E7] dark:border-[#27272A] hover:border-[#09090B]/20 dark:hover:border-[#3F3F46] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(9,9,11,0.03)] hover:shadow-[0_18px_40px_-14px_rgba(9,9,11,0.1)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.28)] dark:hover:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.55)] transition-colors duration-200"
@@ -69,6 +85,8 @@ export function Projects({ content, onSelectProject }: ProjectsProps) {
                       alt={featuredProject.photoAlt}
                       slotLabel={featuredProject.photoLabel}
                       aspectClass="aspect-[16/10]"
+                      width={1120}
+                      height={747}
                       imgClassName={
                         prefersReducedMotion
                           ? 'object-center'
@@ -127,16 +145,21 @@ export function Projects({ content, onSelectProject }: ProjectsProps) {
           )}
 
           {/* 2 Balanced Cards Below */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+          <div ref={gridReveal.ref} className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
             {secondaryProjects.map((project, idx) => (
               <motion.article
                 key={project.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
+                initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 16 }}
+                animate={
+                  gridReveal.isRevealed
+                    ? { opacity: 1, y: 0 }
+                    : prefersReducedMotion
+                      ? { opacity: 0.72 }
+                      : { opacity: 0.85, y: 16 }
+                }
                 transition={{
-                  duration: 0.5,
-                  delay: (idx + 1) * 0.08,
+                  duration: prefersReducedMotion ? 0.3 : 0.45,
+                  delay: prefersReducedMotion ? 0 : (idx + 1) * 0.06,
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 whileHover={prefersReducedMotion ? undefined : { y: -4 }}
@@ -155,6 +178,8 @@ export function Projects({ content, onSelectProject }: ProjectsProps) {
                         alt={project.photoAlt}
                         slotLabel={project.photoLabel}
                         aspectClass="aspect-[16/10]"
+                        width={1120}
+                        height={747}
                         imgClassName={
                           prefersReducedMotion
                             ? 'object-center'

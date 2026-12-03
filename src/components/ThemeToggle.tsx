@@ -1,6 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 import type { Language } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 
 export type Theme = 'light' | 'dark';
 
@@ -11,7 +12,7 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ theme, lang, onToggle }: ThemeToggleProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
   const isDark = theme === 'dark';
 
   const label =

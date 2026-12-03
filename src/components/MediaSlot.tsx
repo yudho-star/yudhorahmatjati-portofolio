@@ -9,6 +9,8 @@ interface MediaSlotProps {
   className?: string;
   imgClassName?: string;
   lazy?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export function MediaSlot({
@@ -19,6 +21,8 @@ export function MediaSlot({
   className = '',
   imgClassName = 'object-center',
   lazy = true,
+  width = 1120,
+  height = 747,
 }: MediaSlotProps) {
   const [failed, setFailed] = useState(false);
 
@@ -30,6 +34,8 @@ export function MediaSlot({
         <img
           src={src}
           alt={alt}
+          width={width}
+          height={height}
           loading={lazy ? 'lazy' : 'eager'}
           decoding={lazy ? 'async' : 'sync'}
           fetchPriority={lazy ? 'low' : 'auto'}

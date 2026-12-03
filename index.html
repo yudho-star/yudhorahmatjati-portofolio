@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FAFAFA" />
     <title>Yudho Rahmat Jati — Portofolio</title>
     <meta
@@ -62,8 +63,14 @@
       }
     </script>
 
-    <!-- Preload Above-the-Fold Hero Portrait -->
+    <!-- Preload Above-the-Fold Hero Portraits -->
     <link rel="preload" as="image" type="image/webp" href="/assets/optimized/profile-hero.webp" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/png"
+      href="/assets/aistudio/e9c28cbb-961e-46a7-995f-875efe2ebdc2_20261203_083700_0000_fdd3e692.png"
+    />
 
     <!-- Google Fonts: Fraunces + Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -74,8 +81,14 @@
     />
     <script>
       try {
-        if (localStorage.getItem('yudho_theme') === 'dark') {
+        var isDark = localStorage.getItem('yudho_theme') === 'dark';
+        if (isDark) {
           document.documentElement.classList.add('dark');
+        }
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        var metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', isDark ? '#09090B' : '#FAFAFA');
         }
       } catch (e) {}
     </script>

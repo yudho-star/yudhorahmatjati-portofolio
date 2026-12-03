@@ -10,6 +10,7 @@ import {
   type Language,
   type ProjectItem,
 } from './data/content';
+import { useMotionPreference } from './hooks/useMotionPreference';
 import { LoadingScreen } from './components/LoadingScreen';
 import { IntroSequence } from './components/IntroSequence';
 import { ScrollProgress } from './components/ScrollProgress';
@@ -25,12 +26,16 @@ import { CertificateModal } from './components/CertificateModal';
 import { Education } from './components/Education';
 import { Contact } from './components/Contact';
 
-gsap.registerPlugin(ScrollTrigger);
+try {
+  gsap.registerPlugin(ScrollTrigger);
+} catch {
+  // Fail safe if GSAP ScrollTrigger fails in restricted WebView environments
+}
 
-const INTRO_STORAGE_KEY = 'yudho_intro_v5_seen';
 const THEME_STORAGE_KEY = 'yudho_theme';
 
 export default function App() {
+  const prefersReducedMotion = useMotionPreference();
   const [lang, setLang] = useState<Language>('id');
   const [theme, setTheme] = useState<Theme>(() => {
     try {
@@ -44,9 +49,10 @@ export default function App() {
   const [loaderExited, setLoaderExited] = useState(false);
   const [introPending, setIntroPending] = useState<boolean>(() => {
     try {
-      if (typeof window === 'undefined') return false;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-      return window.sessionStorage.getItem(INTRO_STORAGE_KEY) !== '1';
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return false;
+      }
+      return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch {
       return false;
     }
@@ -61,11 +67,6 @@ export default function App() {
   }, []);
 
   const handleIntroComplete = useCallback(() => {
-    try {
-      window.sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
-    } catch {
-      // Ignore storage failures in restricted browsing modes
-    }
     setIntroPending(false);
   }, []);
 
@@ -74,6 +75,35 @@ export default function App() {
     setLoaderExited(true);
     handleIntroComplete();
   }, [handleIntroComplete]);
+
+  // Progressive fail-safe timeouts so loader or intro curtain can never lock the page
+  useEffect(() => {
+    const loaderFailSafe = window.setTimeout(() => {
+      setIsLoading(false);
+    }, 1200);
+
+    const exitFailSafe = window.setTimeout(() => {
+      setLoaderExited(true);
+    }, 1500);
+
+    const introFailSafe = window.setTimeout(() => {
+      setIntroPending(false);
+    }, 3600);
+
+    return () => {
+      window.clearTimeout(loaderFailSafe);
+      window.clearTimeout(exitFailSafe);
+      window.clearTimeout(introFailSafe);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isLoading || loaderExited) return;
+    const timer = window.setTimeout(() => {
+      setLoaderExited(true);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, loaderExited]);
 
   const isIntroActive = introPending;
   const isHeroReady = !isLoading && loaderExited && !introPending;
@@ -87,57 +117,96 @@ export default function App() {
       null
     : null;
 
-  // Initialize Lenis smooth scroll synced with GSAP ScrollTrigger
+  // Initialize Lenis smooth scroll on desktop fine-pointer devices only; mobile uses native OS inertial scroll
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
+    let isFineDesktop = false;
+    try {
+      isFineDesktop =
+        window.innerWidth >= 1024 &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: fine)').matches;
+    } catch {
+      isFineDesktop = false;
+    }
+    if (!isFineDesktop) return;
 
-    lenisRef.current = lenis;
-    lenis.on('scroll', ScrollTrigger.update);
+    let lenis: Lenis | null = null;
+    let onTick: ((time: number) => void) | null = null;
 
-    const onTick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
+    try {
+      lenis = new Lenis({
+        duration: 1.0,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
 
-    gsap.ticker.add(onTick);
-    gsap.ticker.lagSmoothing(0);
+      lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
 
-    document.fonts?.ready.then(() => {
-      ScrollTrigger.refresh();
-    });
+      onTick = (time: number) => {
+        try {
+          lenis?.raf(time * 1000);
+        } catch {
+          // Ignore single-frame raf error
+        }
+      };
+
+      gsap.ticker.add(onTick);
+      gsap.ticker.lagSmoothing(500, 33);
+    } catch {
+      lenisRef.current = null;
+    }
+
+    try {
+      document.fonts?.ready
+        .then(() => {
+          try {
+            ScrollTrigger.refresh();
+          } catch {
+            // Ignore refresh errors
+          }
+        })
+        .catch(() => {});
+    } catch {
+      // Ignore Font Loading API issues on older browsers
+    }
 
     return () => {
-      gsap.ticker.remove(onTick);
-      lenis.destroy();
+      try {
+        if (onTick) gsap.ticker.remove(onTick);
+        lenis?.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
       lenisRef.current = null;
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   // Pause CSS marquee, Lenis, and GSAP ticker while browser tab is inactive
   useEffect(() => {
     const handleVisibilityChange = () => {
-      const hidden = document.hidden;
+      const hidden = Boolean(document.hidden);
       document.documentElement.classList.toggle('is-tab-hidden', hidden);
 
-      if (hidden) {
-        gsap.ticker.sleep();
-        lenisRef.current?.stop();
-      } else {
-        gsap.ticker.wake();
-        if (
-          !isLoading &&
-          !introPending &&
-          !selectedProjectId &&
-          !selectedAchievementId
-        ) {
-          lenisRef.current?.start();
+      try {
+        if (hidden) {
+          gsap.ticker.sleep();
+          lenisRef.current?.stop();
+        } else {
+          gsap.ticker.wake();
+          if (
+            !isLoading &&
+            !introPending &&
+            !selectedProjectId &&
+            !selectedAchievementId
+          ) {
+            lenisRef.current?.start();
+          }
         }
+      } catch {
+        // Ignore ticker/lenis visibility sync errors
       }
     };
 
@@ -161,15 +230,20 @@ export default function App() {
     }
 
     const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
+      try {
+        ScrollTrigger.refresh();
+      } catch {
+        // Ignore ScrollTrigger errors
+      }
     }, 60);
     return () => window.clearTimeout(timer);
   }, [lang]);
 
-  // Sync Tailwind .dark class on <html>, persist theme choice, and update mobile theme-color meta
+  // Sync Tailwind .dark class + CSS color-scheme on <html>, persist theme choice, and update theme-color meta
   useEffect(() => {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -198,29 +272,41 @@ export default function App() {
 
     document.body.style.overflow = locked ? 'hidden' : '';
 
-    if (lenis) {
-      if (locked) {
-        lenis.stop();
-      } else {
-        lenis.start();
+    try {
+      if (lenis) {
+        if (locked) {
+          lenis.stop();
+        } else {
+          lenis.start();
+        }
       }
+    } catch {
+      // Ignore Lenis state errors
     }
 
     if (isHeroReady) {
-      const timer = window.setTimeout(() => ScrollTrigger.refresh(), 80);
+      const timer = window.setTimeout(() => {
+        try {
+          ScrollTrigger.refresh();
+        } catch {
+          // Ignore ScrollTrigger refresh errors
+        }
+      }, 80);
       return () => window.clearTimeout(timer);
     }
   }, [isLoading, isIntroActive, isHeroReady, selectedProjectId, selectedAchievementId]);
 
   const scrollToTarget = (target: string) => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     if (target === '#beranda') {
       if (lenisRef.current) {
-        lenisRef.current.scrollTo(0);
-      } else {
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        try {
+          lenisRef.current.scrollTo(0);
+          return;
+        } catch {
+          // Fall back to native scroll
+        }
       }
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
       return;
     }
 
@@ -232,14 +318,18 @@ export default function App() {
     );
 
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(element, { offset: -headerHeight });
-    } else {
-      const targetTop = element.getBoundingClientRect().top + window.scrollY - headerHeight;
-      window.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
+      try {
+        lenisRef.current.scrollTo(element, { offset: -headerHeight });
+        return;
+      } catch {
+        // Fall back to native scroll
+      }
     }
+    const targetTop = element.getBoundingClientRect().top + window.scrollY - headerHeight;
+    window.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
   };
 
   const handleNavigateModal = (direction: 'prev' | 'next') => {
@@ -269,7 +359,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] overflow-x-clip transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] overflow-x-clip-safe transition-colors duration-200">
       <a
         href="#main-content"
         onClick={(e) => {
@@ -328,7 +418,7 @@ export default function App() {
           aria-hidden="true"
           className="border-y border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#111115] py-4 sm:py-5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] select-none transition-colors duration-200"
         >
-          <div className="max-w-[1200px] mx-auto overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          <div className="max-w-[1200px] mx-auto overflow-hidden marquee-edge-mask">
             <div className="animate-marquee items-center text-xs sm:text-[13px] leading-normal font-medium text-[#5B5B63] dark:text-[#A1A1AA]">
               {[0, 1, 2, 3].map((loop) => (
                 <div key={loop} className="flex items-center shrink-0">

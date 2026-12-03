@@ -1,5 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { PortfolioContent } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import { useProgressiveReveal } from '../hooks/useProgressiveReveal';
 import { ScrollWordReveal } from './ScrollWordReveal';
 
 interface AboutProps {
@@ -7,7 +9,11 @@ interface AboutProps {
 }
 
 export function About({ content }: AboutProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
+  const { ref, isRevealed } = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.15,
+    fallbackMs: 1500,
+  });
 
   return (
     <section
@@ -28,7 +34,7 @@ export function About({ content }: AboutProps) {
           </div>
 
           {/* Narrative & Clean Typographic Traits */}
-          <div className="lg:col-span-9">
+          <div ref={ref} className="lg:col-span-9">
             <ScrollWordReveal
               text={content.title}
               as="h2"
@@ -37,10 +43,15 @@ export function About({ content }: AboutProps) {
             />
 
             <motion.p
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 14 }}
+              animate={
+                isRevealed
+                  ? { opacity: 1, y: 0 }
+                  : prefersReducedMotion
+                    ? { opacity: 0.72 }
+                    : { opacity: 0.85, y: 14 }
+              }
+              transition={{ duration: prefersReducedMotion ? 0.3 : 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="mt-6 text-base sm:text-[17px] leading-[1.68] text-[#52525B] dark:text-[#D4D4D8] max-w-[65ch]"
             >
               {content.paragraph}
@@ -55,12 +66,17 @@ export function About({ content }: AboutProps) {
                 {content.keywords.map((keyword, idx) => (
                   <motion.div
                     key={keyword}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
+                    initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 12 }}
+                    animate={
+                      isRevealed
+                        ? { opacity: 1, y: 0 }
+                        : prefersReducedMotion
+                          ? { opacity: 0.72 }
+                          : { opacity: 0.85, y: 12 }
+                    }
                     transition={{
-                      duration: 0.42,
-                      delay: idx * 0.07,
+                      duration: prefersReducedMotion ? 0.3 : 0.4,
+                      delay: prefersReducedMotion ? 0 : idx * 0.06,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     className="flex items-baseline gap-3"

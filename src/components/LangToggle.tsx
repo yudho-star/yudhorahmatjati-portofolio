@@ -1,5 +1,6 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { Language } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 
 interface LangToggleProps {
   lang: Language;
@@ -7,7 +8,7 @@ interface LangToggleProps {
 }
 
 export function LangToggle({ lang, onChange }: LangToggleProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
 
   return (
     <div

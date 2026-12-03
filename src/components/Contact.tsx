@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowUpRight, Check, Copy, Download, Mail } from 'lucide-react';
 import type { PortfolioContent } from '../data/content';
 import { DOCUMENT_LINKS, SOCIAL_LINKS } from '../data/media';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import { useProgressiveReveal } from '../hooks/useProgressiveReveal';
 import { ScrollWordReveal } from './ScrollWordReveal';
 
 interface ContactProps {
@@ -11,7 +13,11 @@ interface ContactProps {
 
 export function Contact({ content }: ContactProps) {
   const [copied, setCopied] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
+  const { ref, isRevealed } = useProgressiveReveal<HTMLDivElement>({
+    threshold: 0.12,
+    fallbackMs: 1500,
+  });
 
   const handleCopyEmail = async () => {
     try {
@@ -72,10 +78,16 @@ export function Contact({ content }: ContactProps) {
             </p>
 
             <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+              ref={ref}
+              initial={prefersReducedMotion ? { opacity: 0.72 } : { opacity: 0.85, y: 16 }}
+              animate={
+                isRevealed
+                  ? { opacity: 1, y: 0 }
+                  : prefersReducedMotion
+                    ? { opacity: 0.72 }
+                    : { opacity: 0.85, y: 16 }
+              }
+              transition={{ duration: prefersReducedMotion ? 0.3 : 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="mt-9 bg-[#FFFFFF] dark:bg-[#141418] border border-[#E4E4E7] dark:border-[#27272A] rounded-2xl p-5 sm:p-8 shadow-[0_1px_4px_rgba(9,9,11,0.03)] dark:shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E4E4E7] dark:border-[#27272A]">

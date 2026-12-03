@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { Language } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 
 interface LoadingScreenProps {
   lang?: Language;
@@ -9,7 +10,7 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({ lang = 'id', onComplete, onSkip }: LoadingScreenProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
 
   useEffect(() => {
     const duration = prefersReducedMotion ? 100 : 520;
@@ -43,7 +44,7 @@ export function LoadingScreen({ lang = 'id', onComplete, onSkip }: LoadingScreen
         opacity: 0,
         transition: { duration: prefersReducedMotion ? 0.1 : 0.22, ease: [0.16, 1, 0.3, 1] },
       }}
-      className="fixed inset-x-0 top-0 h-[100dvh] z-[70] bg-[#FAFAFA] dark:bg-[#09090B] flex items-center justify-center px-6 pb-[env(safe-area-inset-bottom)] select-none"
+      className="fixed inset-x-0 top-0 h-dvh-safe z-[70] bg-[#FAFAFA] dark:bg-[#09090B] flex items-center justify-center px-6 pb-[env(safe-area-inset-bottom)] select-none"
     >
       {onSkip && (
         <button
@@ -83,7 +84,7 @@ export function LoadingScreen({ lang = 'id', onComplete, onSkip }: LoadingScreen
                   delay: 0.03 + idx * 0.06,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className={`inline-block will-change-transform ${
+                className={`inline-block ${
                   token.accent ? 'italic text-[#E11D48] dark:text-[#FB7185]' : ''
                 }`}
               >
@@ -106,7 +107,7 @@ export function LoadingScreen({ lang = 'id', onComplete, onSkip }: LoadingScreen
               delay: prefersReducedMotion ? 0 : 0.08,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="h-full w-full origin-left bg-[#09090B] dark:bg-[#FAFAFA] relative will-change-transform"
+            className="h-full w-full origin-left bg-[#09090B] dark:bg-[#FAFAFA] relative"
           >
             <span className="absolute right-0 top-0 bottom-0 w-7 bg-[#E11D48]" />
           </motion.div>

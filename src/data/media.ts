@@ -6,19 +6,21 @@
  */
 export const MEDIA_CONFIG = {
   profilePhoto: '/assets/optimized/profile-hero.webp',
+  profilePhotoAnime:
+    '/assets/aistudio/e9c28cbb-961e-46a7-995f-875efe2ebdc2_20261203_083700_0000_fdd3e692.png',
   projects: {
     project1: '/assets/optimized/project-1.webp',
     project2: '/assets/optimized/project-2.webp',
     project3: '/assets/optimized/project-3.webp',
   },
-  pklPhotos: {
-    activity: '/assets/optimized/pkl-activity.webp',
-    owner: '/assets/optimized/pkl-owner.webp',
-    team: '/assets/optimized/pkl-team.webp',
-  },
   achievements: {
     paskibraka: '/assets/optimized/cert-paskibraka.webp',
     pramukaGaruda: '/assets/optimized/cert-pramuka.webp',
+  },
+  educationLogos: {
+    smk: '/assets/optimized/school-smk.webp',
+    smp: '/assets/optimized/school-smp.webp',
+    sd: '/assets/optimized/school-sd.webp',
   },
 } as const;
 

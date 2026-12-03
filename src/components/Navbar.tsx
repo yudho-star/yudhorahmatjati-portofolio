@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { Language, PortfolioContent } from '../data/content';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 import { LangToggle } from './LangToggle';
 import { ThemeToggle, type Theme } from './ThemeToggle';
 
@@ -25,7 +26,7 @@ export function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionPreference();
 
   const links = [
     { label: nav.about, target: '#tentang' },
@@ -79,16 +80,16 @@ export function Navbar({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 bg-[#FAFAFA]/92 dark:bg-[#09090B]/92 backdrop-blur-md border-b border-[#E4E4E7] dark:border-[#27272A] transition-colors duration-200"
+      className="sticky top-0 z-40 bg-[#FAFAFA]/92 dark:bg-[#09090B]/92 backdrop-safe-blur backdrop-safe-nav border-b border-[#E4E4E7] dark:border-[#27272A] transition-colors duration-200"
     >
-      <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 md:gap-3 lg:gap-8">
+      <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 min-[360px]:gap-2 md:gap-3 lg:gap-8">
         <a
           href="#beranda"
           onClick={(e) => {
             e.preventDefault();
             handleLinkClick('#beranda');
           }}
-          className="font-serif font-medium text-[14.5px] min-[390px]:text-[16px] sm:text-[18px] lg:text-[20px] tracking-[-0.015em] text-[#09090B] dark:text-[#FAFAFA] whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] rounded-sm"
+          className="font-serif font-medium text-[12.5px] min-[360px]:text-[14.5px] min-[390px]:text-[16px] sm:text-[18px] lg:text-[20px] tracking-[-0.015em] text-[#09090B] dark:text-[#FAFAFA] whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] rounded-sm"
         >
           Yudho Rahmat Jati
         </a>
@@ -112,7 +113,7 @@ export function Navbar({
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 shrink-0">
           <ThemeToggle theme={theme} lang={lang} onToggle={onToggleTheme} />
           <LangToggle lang={lang} onChange={onChangeLang} />
 
@@ -150,7 +151,7 @@ export function Navbar({
               transition={{ duration: 0.16 }}
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
-              className="md:hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-[#09090B]/20 dark:bg-black/60 backdrop-blur-[1px]"
+              className="md:hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-[#09090B]/20 dark:bg-black/60 backdrop-safe-blur-sm"
             />
 
             <motion.div
@@ -160,7 +161,7 @@ export function Navbar({
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="md:hidden absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain border-t border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#111115] px-4 py-3 rounded-b-2xl shadow-[0_12px_28px_rgba(9,9,11,0.08)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)]"
+              className="md:hidden absolute inset-x-0 top-full z-40 max-h-drawer-safe overflow-y-auto overscroll-contain border-t border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#111115] px-4 py-3 rounded-b-2xl shadow-[0_12px_28px_rgba(9,9,11,0.08)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)]"
             >
               <nav
                 aria-label={lang === 'id' ? 'Navigasi seluler' : 'Mobile navigation'}
